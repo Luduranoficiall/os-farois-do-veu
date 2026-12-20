@@ -32,6 +32,7 @@
   #hint { position:fixed; left:50%; transform:translateX(-50%); bottom:168px; max-width:92vw; text-align:center;
           font-size:14px; color:#ffe9b0; background:rgba(20,16,4,.66); border:1px solid rgba(255,210,110,.35);
           padding:8px 18px; border-radius:10px; opacity:0; transition:opacity .35s; pointer-events:none; }
+  @media (max-width:600px){ #hint { bottom:276px; } }
   #banner { position:fixed; top:34%; left:50%; transform:translate(-50%,-50%); text-align:center; opacity:0; transition:opacity .4s; pointer-events:none; }
   #banner .big { font-size:clamp(26px,6vw,46px); font-weight:800; letter-spacing:.28em; color:#eaf7ff; text-shadow:0 0 22px rgba(80,200,255,.65), 0 2px 6px #000; }
   #banner .sub { margin-top:6px; font-size:clamp(12px,2.6vw,16px); letter-spacing:.12em; color:#bfe6f7; text-shadow:0 1px 4px #000; }
@@ -488,6 +489,8 @@ function damagePlayer(amount, fromPos){
     hero.pos.x += dx/d*0.55; hero.pos.z += dz/d*0.55; clampToHangar(hero.pos, 0.55);
     el('dmgflash').style.opacity = 1;
     setTimeout(function(){ el('dmgflash').style.opacity = 0; }, 130);
+    hintOnce('dodge', isTouch ? 'Toque em ESQUIVA para sair do alcance do próximo golpe.'
+                              : 'Aperte ESPAÇO para esquivar e sair do alcance do próximo golpe.', 4200);
   } else {
     hintOnce('blockok', 'Bloqueio firme. A lâmina segura quase todo o impacto.', 2600);
   }
@@ -513,6 +516,8 @@ function spawnWave(n){
   var count = WAVES[n-1];
   showBanner('ONDA ' + n, n === 3 ? 'A última leva antes do Ferrão' : 'Catadores do Vazio no hangar', 1900);
   setObjective('Derrote os Catadores do Vazio da onda ' + n + ' de 3.');
+  if (n === 2) hintOnce('dodge', isTouch ? 'Agora eles vêm em maior número. Toque em ESQUIVA para sair do alcance dos golpes.'
+                                        : 'Agora eles vêm em maior número. Aperte ESPAÇO para esquivar e sair do alcance dos golpes.', 4600);
   for (var i=0;i<count;i++){
     (function(i){
       var x = 6 + i*5 + Math.random()*3, z = (i%2 ? -1 : 1) * (3.5 + Math.random()*3.5);
@@ -531,6 +536,8 @@ function spawnWave(n){
 function spawnBoss(){
   showBanner('BRANNOCK', 'O Ferrão, líder dos Catadores do Vazio', 2300);
   setObjective('Derrote Brannock, o Ferrão, para libertar o farol.');
+  hintOnce('boss', isTouch ? 'Chefe novo: Brannock bate mais forte. Segure DEFENDER e toque em ESQUIVA na hora do golpe.'
+                           : 'Chefe novo: Brannock bate mais forte. Segure K para bloquear e aperte ESPAÇO para esquivar na hora do golpe.', 5600);
   spawnCharacter('boss', 20, 0).then(function(ch){
     if (!ch) return;
     BOSS = { ch:ch, model:ch.model, pos:ch.model.position, hp:170, maxhp:170,
@@ -589,7 +596,16 @@ function startGame(){
   el('startScreen').classList.add('hidden');
   showBanner('CAPÍTULO 1', 'O Despertar no Farol Sete', 2200);
   setObjective('Atravesse o hangar e alcance o farol. Vença quem ficar no caminho.');
-  showHint('Ande com WASD ou com o joystick. Os Catadores do Vazio guardam o caminho até o farol.', 5200);
+  showHint(isTouch ? 'Ande com o joystick. Os Catadores do Vazio guardam o caminho até o farol.'
+                   : 'Ande com WASD. Os Catadores do Vazio guardam o caminho até o farol.', 5200);
+  (function camHint(delay){
+    setTimeout(function(){
+      if (!G.started || G.over || hintFlags['cam']) return;
+      if (el('hint').style.opacity === '1'){ camHint(3000); return; } // nao cobre outra dica em exibicao
+      hintOnce('cam', isTouch ? 'Arraste o lado direito da tela para girar a câmera.'
+                              : 'Mova o MOUSE para girar a câmera.', 4000);
+    }, delay);
+  })(5600);
   setTimeout(function(){ if (G.state === 'playing' && G.wave === 0) spawnWave(1); }, 1400);
 }
 el('btnStart').addEventListener('click', startGame);
@@ -692,7 +708,8 @@ function updatePlayer(dt){
   else if (hero.block) blockPose(ch);
   // dicas de contexto
   var near = enemies.find(function(e){ return !e.dead && e.pos.distanceTo(hero.pos) < 5; });
-  if (near) hintOnce('atk', 'Clique com o mouse, aperte J ou toque em ATACAR para golpear com a lâmina de fulgor.', 4200);
+  if (near) hintOnce('atk', isTouch ? 'Toque em ATACAR para golpear com a lâmina de fulgor.'
+                                    : 'Clique com o mouse ou aperte J para golpear com a lâmina de fulgor.', 4200);
 }
 
 function updateEnemies(dt){
@@ -719,7 +736,8 @@ function updateEnemies(dt){
     if (ent.atkT >= 0){
       ent.atkT += dt;
       var dur = ent.boss ? 0.52 : 0.6, t = ent.atkT/dur;
-      if (t > 0.3 && t < 0.5 && dist < 5) hintOnce('def', 'O inimigo ergueu a lâmina. Segure K, o botão direito ou DEFENDER para bloquear.', 4200);
+      if (t > 0.3 && t < 0.5 && dist < 5) hintOnce('def', isTouch ? 'O inimigo ergueu a lâmina. Segure DEFENDER para bloquear.'
+                                                                 : 'O inimigo ergueu a lâmina. Segure K ou o botão direito do mouse para bloquear.', 4200);
       if (!ent.atkHitDone && t > 0.52 && t < 0.75){
         ent.atkHitDone = true;
         if (dist < 2.3 && Math.abs(dy) < 1.2 && !hero.dead) damagePlayer(ent.dmg, ent.pos);

@@ -30,8 +30,10 @@
   #chefe { position:fixed; left:50%; transform:translateX(-50%); bottom:118px; z-index:40; width:min(560px,88vw); display:none; pointer-events:none; }
   #chefe .nome { text-align:center; font-size:14px; letter-spacing:.12em; text-transform:uppercase; color:#ffd9d2; text-shadow:0 1px 5px #000; margin-bottom:4px; }
   #chefe .barra > div { background:linear-gradient(90deg,#e5484d,#ff7847); }
-  #dica { position:fixed; left:50%; transform:translateX(-50%); bottom:118px; z-index:39; width:min(620px,92vw);
-          text-align:center; font-size:14px; color:#ffe9b8; text-shadow:0 1px 5px #000; opacity:0; transition:opacity .4s; pointer-events:none; }
+  #dica { position:fixed; left:50%; transform:translateX(-50%); bottom:168px; z-index:39; width:min(620px,92vw);
+          text-align:center; font-size:15px; line-height:1.4; color:#ffe9b8; text-shadow:0 1px 5px #000; opacity:0; transition:opacity .4s; pointer-events:none;
+          background:rgba(4,10,16,.55); padding:8px 14px; border-radius:10px; }
+  #dica b { color:#fff; }
   #dano-flash { position:fixed; inset:0; z-index:30; background:radial-gradient(ellipse at center, transparent 55%, rgba(200,20,20,.45) 100%); opacity:0; pointer-events:none; transition:opacity .12s; }
 
   /* Controles touch */
@@ -40,7 +42,7 @@
   @media (max-width: 640px) {
     #objetivo { top:106px; }
     #chefe { bottom:196px; }
-    #dica { bottom:196px; }
+    #dica { bottom:248px; font-size:14px; }
   }
   #joy { position:absolute; left:18px; bottom:20px; width:124px; height:124px; border-radius:50%;
          background:rgba(255,255,255,.08); border:1.5px solid rgba(255,255,255,.3); pointer-events:auto; }
@@ -694,11 +696,21 @@ let ondaAtual = -1, geradosNaOnda = 0, filaDeGeracao = [], tempoGeracao = 0;
 let tempo = 0, dicaIdx = 0, dicaTimer = 0;
 
 const el = id => document.getElementById(id);
-function mostrarDica(texto) {
-  const d = el('dica'); d.textContent = texto; d.style.opacity = 1;
+function mostrarDica(texto, dur = 5200) {
+  const d = el('dica'); d.innerHTML = texto; d.style.opacity = 1;
   clearTimeout(mostrarDica._t);
-  mostrarDica._t = setTimeout(() => d.style.opacity = 0, 5200);
+  mostrarDica._t = setTimeout(() => d.style.opacity = 0, dur);
 }
+// prompts contextuais: aparecem uma única vez, exatamente quando a novidade surge
+const dicasVistas = {};
+function dicaUmaVez(chave, texto, dur = 4600) {
+  if (dicasVistas[chave]) return;
+  dicasVistas[chave] = true;
+  mostrarDica(texto, dur);
+}
+function ehToque() { return document.body.classList.contains('toque'); }
+function cmdAtacar() { return ehToque() ? '<b>ATACAR</b>' : '<b>clique</b> ou <b>J</b>'; }
+function cmdDefender() { return ehToque() ? '<b>DEFESA</b>' : '<b>K</b> ou <b>Shift</b>'; }
 function atualizarHUD() {
   if (jogador) el('vida').style.width = Math.max(0, (jogador.hp / jogador.hpMax) * 100) + '%';
   const vivos = inimigos.filter(i => !i.morto).length;
@@ -739,11 +751,11 @@ function iniciarOnda(idx) {
   const pts = pontosDeEntrada();
   if (idx < CONFIG.ondas.length) {
     filaDeGeracao = CONFIG.ondas[idx].map((s, i) => ({ spec: s, pos: pts[(i * 2 + idx) % pts.length] }));
-    if (idx === 0) mostrarDica(CONFIG.dicas[0]);
+    if (idx === 0) setTimeout(() => { if (fase === 'jogando' && ondaAtual === 0) mostrarDica(CONFIG.dicas[0]); }, 4600);
     else if (CONFIG.dicas[Math.min(idx, CONFIG.dicas.length - 1)]) mostrarDica(CONFIG.dicas[Math.min(idx, CONFIG.dicas.length - 1)]);
   } else {
     filaDeGeracao = [{ spec: CONFIG.chefe, pos: new THREE.Vector3(0, 0, -(RAIO - 4)) }];
-    mostrarDica('O chefe chegou: ' + CONFIG.chefe.nome + '.');
+    mostrarDica('O chefe final chegou: <b>' + CONFIG.chefe.nome + '</b>! Segure ' + cmdDefender() + ' no primeiro golpe e responda com ' + cmdAtacar() + '.', 6400);
   }
   tempoGeracao = 0.4;
   atualizarHUD();
@@ -755,7 +767,10 @@ function danoEmAlvo(alvo, quantidade, origemPos) {
   if (alvo === jogador && jogador.defendendo) {
     const dir = new THREE.Vector3().subVectors(origemPos, jogador.grupo.position); dir.y = 0; dir.normalize();
     const frente = new THREE.Vector3(Math.sin(jogador.grupo.rotation.y), 0, Math.cos(jogador.grupo.rotation.y));
-    if (dir.dot(frente) > 0.1) q = Math.round(quantidade * 0.12);
+    if (dir.dot(frente) > 0.1) {
+      q = Math.round(quantidade * 0.12);
+      if (fase === 'jogando') dicaUmaVez('bloqueio', 'Bloqueio firme! A lâmina segurou quase todo o impacto. Responda com ' + cmdAtacar() + '.', 3000);
+    }
   }
   alvo.hp -= q;
   alvo.raiz.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setHex(0x661111); } });
@@ -885,10 +900,14 @@ function atualizarInimigo(ini, dt) {
   // fase 2 do chefe
   if (ini.ehChefe && CONFIG.chefe.fase2 && !ini.fase2 && ini.hp < ini.hpMax / 2) {
     ini.fase2 = true; ini.vel *= 1.28; ini.dano = Math.round(ini.dano * 1.25);
-    mostrarDica(CONFIG.chefe.textoFase2 || (ini.nome + ' enfureceu!'));
+    mostrarDica((CONFIG.chefe.textoFase2 || (ini.nome + ' enfureceu!')) + ' Segure ' + cmdDefender() + ' durante a sequência e ataque com ' + cmdAtacar() + ' quando ele parar.', 6800);
+  }
+  if (ini.ehChefe && ini.hp < ini.hpMax * 0.25) {
+    dicaUmaVez('chefe-final', 'Sareth está por um fio! Termine o duelo: ataque com ' + cmdAtacar() + ' sem parar.', 4200);
   }
   const pos = ini.grupo.position, jp = jogador.grupo.position;
   const dist = pos.distanceTo(jp);
+  if (dist < 7) dicaUmaVez('ataque', ini.ehChefe ? 'Sareth ao alcance! Ataque com ' + cmdAtacar() + '.' : 'Inimigo ao alcance! Ataque com ' + cmdAtacar() + '.', 4200);
   const dir = new THREE.Vector3().subVectors(jp, pos); dir.y = 0; dir.normalize();
   const angAlvo = Math.atan2(dir.x, dir.z);
   let dif = angAlvo - ini.grupo.rotation.y;
@@ -916,6 +935,7 @@ function atualizarInimigo(ini, dt) {
     if (ini.esperaAtaque <= 0 && ini.recarga <= 0) {
       ini.atacando = 0.001; ini.tempoAtaque = 0;
       ini.esperaAtaque = 0.9 + Math.random() * 0.9;
+      dicaUmaVez('defesa', 'O inimigo vai atacar! Segure ' + cmdDefender() + ' para bloquear.', 4200);
     }
   }
   atualizarPersonagem(ini, dt, false);
@@ -1001,6 +1021,9 @@ function iniciarJogo() {
   document.body.classList.add('jogando');
   fase = 'jogando';
   iniciarOnda(0);
+  mostrarDica(ehToque()
+    ? 'Ande com a <b>manete</b> à esquerda. Os botões <b>ATACAR</b> e <b>DEFESA</b> ficam à direita.'
+    : 'Ande com <b>WASD</b>. Arraste o <b>mouse</b> para girar a câmera.', 4400);
   atualizarHUD();
 }
 function vitoria() {
@@ -1075,9 +1098,12 @@ function laco() {
   renderer.render(scene, camera);
   window.__dbg = {
     fase, onda: ondaAtual, fila: filaDeGeracao.length,
+    dica: el('dica').textContent, dicaVisivel: el('dica').style.opacity === '1',
     jogador: jogador ? { x: +jogador.grupo.position.x.toFixed(1), z: +jogador.grupo.position.z.toFixed(1), hp: jogador.hp } : null,
-    inimigos: inimigos.map(i => ({ x: +i.grupo.position.x.toFixed(1), z: +i.grupo.position.z.toFixed(1), hp: i.hp, morto: i.morto, nasc: +(i.nascendo || 0).toFixed(2) })),
+    inimigos: inimigos.map(i => ({ x: +i.grupo.position.x.toFixed(1), z: +i.grupo.position.z.toFixed(1), hp: i.hp, morto: i.morto, nasc: +(i.nascendo || 0).toFixed(2), chefe: i.ehChefe, fase2: i.fase2 })),
   };
+  // gancho de teste (mesmo espírito do __dbg/__pronto): permite saltar de fase nas capturas de QA
+  window.__teste = { inimigos, iniciarOnda, jogador: () => jogador, fila: () => filaDeGeracao };
 }
 
 addEventListener('resize', () => {
