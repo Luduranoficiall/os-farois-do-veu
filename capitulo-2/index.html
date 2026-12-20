@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Capítulo 2: A Queda sobre Vesskar — Os Faróis do Véu</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#05070a; font-family:'Segoe UI', Arial, sans-serif; color:#eef2f5; }
+  #cena { position:fixed; inset:0; touch-action:none; }
+  canvas { display:block; }
+
+  /* Botão de WhatsApp da Luduran, pílula no topo */
+  #wa { position:fixed; top:12px; right:12px; z-index:60; display:flex; align-items:center; gap:8px;
+        background:#25d366; color:#062b16; font-weight:700; font-size:14px; text-decoration:none;
+        padding:9px 16px; border-radius:999px; box-shadow:0 4px 14px rgba(0,0,0,.45); }
+  #wa svg { width:19px; height:19px; fill:#062b16; }
+  #wa:active { transform:scale(.97); }
+
+  /* HUD */
+  #hud { position:fixed; top:12px; left:12px; z-index:40; width:min(300px,44vw); pointer-events:none; }
+  #hud .nome { font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:#bcd7e8; text-shadow:0 1px 4px #000; margin-bottom:4px; }
+  .barra { height:14px; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.35); border-radius:7px; overflow:hidden; }
+  .barra > div { height:100%; width:100%; background:linear-gradient(90deg,#39d353,#a6e22e); transition:width .18s; }
+  #onda { margin-top:6px; font-size:13px; color:#dfeaf2; text-shadow:0 1px 4px #000; }
+  #objetivo { position:fixed; top:56px; left:50%; transform:translateX(-50%); z-index:40; width:min(680px,92vw);
+              text-align:center; font-size:15px; line-height:1.35; color:#fff; text-shadow:0 2px 6px #000;
+              background:rgba(4,10,16,.45); padding:7px 14px; border-radius:10px; pointer-events:none; }
+  #chefe { position:fixed; left:50%; transform:translateX(-50%); bottom:118px; z-index:40; width:min(560px,88vw); display:none; pointer-events:none; }
+  #chefe .nome { text-align:center; font-size:14px; letter-spacing:.12em; text-transform:uppercase; color:#ffd9d2; text-shadow:0 1px 5px #000; margin-bottom:4px; }
+  #chefe .barra > div { background:linear-gradient(90deg,#e5484d,#ff7847); }
+  #dica { position:fixed; left:50%; transform:translateX(-50%); bottom:172px; z-index:39; width:min(620px,92vw);
+          text-align:center; font-size:14px; line-height:1.45; color:#ffe9b8; text-shadow:0 1px 5px #000; opacity:0; transition:opacity .4s; pointer-events:none;
+          background:rgba(20,16,4,.72); border:1px solid rgba(255,210,110,.38); border-radius:10px; padding:9px 16px; }
+  #dica:empty { background:none; border:none; padding:0; }
+  #dica b { color:#221a04; background:#ffd76a; border-radius:6px; padding:1px 7px; font-weight:800; text-shadow:none; white-space:nowrap; }
+  #dano-flash { position:fixed; inset:0; z-index:30; background:radial-gradient(ellipse at center, transparent 55%, rgba(200,20,20,.45) 100%); opacity:0; pointer-events:none; transition:opacity .12s; }
+
+  /* Controles touch */
+  #toque { position:fixed; inset:auto 0 0 0; z-index:45; display:none; pointer-events:none; }
+  body.toque.jogando #toque { display:block; }
+  @media (max-width: 640px) {
+    #objetivo { top:106px; }
+    #chefe { bottom:196px; }
+    #dica { bottom:252px; }
+  }
+  #joy { position:absolute; left:18px; bottom:20px; width:124px; height:124px; border-radius:50%;
+         background:rgba(255,255,255,.08); border:1.5px solid rgba(255,255,255,.3); pointer-events:auto; }
+  #joyc { position:absolute; left:50%; top:50%; width:54px; height:54px; border-radius:50%;
+          background:rgba(255,255,255,.28); border:1.5px solid rgba(255,255,255,.45); transform:translate(-50%,-50%); }
+  #botoes { position:absolute; right:18px; bottom:26px; display:flex; gap:14px; align-items:flex-end; pointer-events:auto; }
+  .botao { border-radius:50%; border:1.5px solid rgba(255,255,255,.4); color:#fff; font-weight:700; text-align:center;
+           display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none; text-shadow:0 1px 3px #000; }
+  #batq { width:78px; height:78px; font-size:13px; background:rgba(214,69,65,.5); }
+  #bdef { width:62px; height:62px; font-size:11px; background:rgba(70,130,200,.5); }
+  .botao.pressionado { filter:brightness(1.5); }
+
+  /* Telas */
+  .tela { position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center;
+          background:radial-gradient(ellipse at center, rgba(6,12,20,.82), rgba(2,4,8,.96)); padding:20px; }
+  .cartao { max-width:640px; width:100%; text-align:center; }
+  .saga { font-size:13px; letter-spacing:.3em; text-transform:uppercase; color:#8fc7e8; margin-bottom:8px; }
+  .cartao h1 { font-size:clamp(26px,5.4vw,42px); line-height:1.12; margin-bottom:16px; color:#fff; }
+  .cartao p { font-size:clamp(15px,2.6vw,17px); line-height:1.55; color:#d7e3ec; margin-bottom:14px; }
+  .cartao .obj { color:#ffe9b8; font-size:clamp(14px,2.4vw,16px); }
+  .cartao .controles { font-size:13px; color:#9fb4c4; line-height:1.6; }
+  .acao { display:inline-block; margin-top:16px; background:#e8b23a; color:#221a04; font-weight:800; font-size:17px;
+          border:none; border-radius:999px; padding:13px 34px; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.5); }
+  .acao:active { transform:scale(.97); }
+  .secundario { display:inline-block; margin-top:12px; margin-left:8px; background:transparent; color:#bcd7e8; font-weight:700; font-size:15px;
+                border:1.5px solid rgba(188,215,232,.5); border-radius:999px; padding:11px 24px; cursor:pointer; text-decoration:none; }
+  #carregando { font-size:15px; color:#bcd7e8; }
+  .oculto { display:none !important; }
+</style>
+</head>
+<body>
+<div id="cena"></div>
+
+<a id="wa" href="https://wa.me/5512996262600" target="_blank" rel="noopener" aria-label="Falar com a Luduranoficiall no WhatsApp">
+  <svg viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.9-4.45 9.9-9.91A9.87 9.87 0 0 0 12.04 2zm0 18.13h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 8.24 8.25c0 4.54-3.7 8.24-8.25 8.24zm4.52-6.16c-.25-.13-1.47-.72-1.69-.81-.22-.08-.37-.12-.53.13-.16.24-.62.8-.76.97-.14.16-.27.19-.52.06a6.7 6.7 0 0 1-1.98-1.23 7.4 7.4 0 0 1-1.37-1.7c-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.53-1.29-.74-1.74-.2-.42-.4-.37-.53-.37h-.46c-.16 0-.41.06-.65.29-.24.25-.93.9-.93 2.19 0 1.29.94 2.53 1.07 2.71.13.18 1.85 2.82 4.48 3.96.63.27 1.11.43 1.5.56.63.2 1.2.17 1.65.1.5-.07 1.47-.6 1.7-1.28.22-.68.22-1.26.16-1.38-.07-.13-.24-.2-.5-.33z"/></svg>
+  Luduranoficiall
+</a>
+
+<div id="hud" class="oculto">
+  <div class="nome">Kael Varen</div>
+  <div class="barra"><div id="vida"></div></div>
+  <div id="onda"></div>
+</div>
+<div id="objetivo" class="oculto"></div>
+<div id="chefe"><div class="nome" id="chefe-nome"></div><div class="barra"><div id="chefe-vida"></div></div></div>
+<div id="dica"></div>
+<div id="dano-flash"></div>
+
+<div id="toque">
+  <div id="joy"><div id="joyc"></div></div>
+  <div id="botoes"><div class="botao" id="bdef">DEFESA</div><div class="botao" id="batq">ATACAR</div></div>
+</div>
+
+<div class="tela" id="inicio">
+  <div class="cartao">
+    <div class="saga">Os Faróis do Véu</div>
+    <h1 id="titulo"></h1>
+    <p id="recap"></p>
+    <p class="obj" id="objetivo-txt"></p>
+    <p class="controles" id="controles-txt"></p>
+    <p id="carregando">Carregando o capítulo...</p>
+    <button class="acao oculto" id="jogar">Começar o capítulo</button>
+  </div>
+</div>
+
+<div class="tela oculto" id="vitoria">
+  <div class="cartao">
+    <div class="saga">Capítulo concluído</div>
+    <h1 id="vitoria-titulo"></h1>
+    <p id="vitoria-txt"></p>
+    <p class="obj" id="gancho-txt"></p>
+    <button class="acao" id="de-novo">Jogar novamente</button>
+    <a class="secundario oculto" id="proximo" href="#">Próximo capítulo</a>
+  </div>
+</div>
+
+<div class="tela oculto" id="derrota">
+  <div class="cartao">
+    <div class="saga">Kael caiu</div>
+    <h1>O farol se apaga...</h1>
+    <p>Os faróis não podem escurecer de novo. Levante-se, guardião.</p>
+    <button class="acao" id="tentar">Tentar de novo</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "./lib/three.module.js",
+    "three/addons/": "./lib/addons/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const CONFIG = {
+ "numero": 2,
+ "titulo": "A Queda sobre Vesskar",
+ "cenario": "porto",
+ "recap": "Kael reativou o Farol Sete e fugiu com a Casca do Núcleo Aurora, mas a Legião do Eclipse já sabe onde ele está. A cápsula de escape caiu em Porto Fendido, cidade mineira de Vesskar ocupada pela Legião. Recolhido pela resistência de Lira Senn, a filha do homem que ele foi acusado de matar, Kael precisa defender o porto para ganhar uma rota de fuga.",
+ "objetivo": "Defenda Porto Fendido: derrote as patrulhas da Legião e a Capitã Vex Harrow.",
+ "dicas": [
+  "Soldados da Legião são mais rápidos que os saqueadores. Defenda (K ou Shift) para quebrar o ritmo deles e contra-ataque.",
+  "A Capitã Vex luta com lâmina curta e passos rápidos. Espere o golpe dela e responda em seguida.",
+  "Não fique encurralado entre os contêineres: quem cerca você vence."
+ ],
+ "ceu": 1643537,
+ "nevoa": 2760729,
+ "nevoaDensidade": 0.015,
+ "exposicao": 1.32,
+ "luzCeu": 10127994,
+ "luzChao": 2038294,
+ "luzAmbiente": 0.85,
+ "luzSol": 16757626,
+ "luzSolForca": 1.6,
+ "solPos": [
+  18,
+  26,
+  10
+ ],
+ "preenchimento": [
+  16767392,
+  0.35,
+  [
+   -16,
+   12,
+   18
+  ]
+ ],
+ "chaoTextura": "concreto_sujo",
+ "chaoRough": 0.45,
+ "chaoCor": 12102556,
+ "paredeTextura": "concreto_sujo",
+ "paredeCor": 7371392,
+ "paredeAltura": 3.2,
+ "raioArena": 26,
+ "jogadorHp": 100,
+ "jogadorDano": 26,
+ "ondas": [
+  [
+   {
+    "modelo": "a",
+    "hp": 55,
+    "vel": 2.7,
+    "dano": 9,
+    "tom": 10124660,
+    "corLamina": 16732208
+   },
+   {
+    "modelo": "a",
+    "hp": 55,
+    "vel": 2.7,
+    "dano": 9,
+    "tom": 10124660,
+    "corLamina": 16732208
+   },
+   {
+    "modelo": "b",
+    "hp": 60,
+    "vel": 2.6,
+    "dano": 9,
+    "tom": 10124660,
+    "corLamina": 16732208
+   }
+  ],
+  [
+   {
+    "modelo": "a",
+    "hp": 65,
+    "vel": 2.8,
+    "dano": 10,
+    "tom": 10124660,
+    "corLamina": 16732208
+   },
+   {
+    "modelo": "b",
+    "hp": 65,
+    "vel": 2.8,
+    "dano": 10,
+    "tom": 10124660,
+    "corLamina": 16732208
+   },
+   {
+    "modelo": "a",
+    "hp": 65,
+    "vel": 2.9,
+    "dano": 10,
+    "tom": 10124660,
+    "corLamina": 16732208
+   },
+   {
+    "modelo": "b",
+    "hp": 60,
+    "vel": 2.8,
+    "dano": 10,
+    "tom": 10124660,
+    "corLamina": 16732208
+   }
+  ],
+  [
+   {
+    "modelo": "b",
+    "hp": 75,
+    "vel": 3,
+    "dano": 11,
+    "tom": 10124660,
+    "corLamina": 16732208
+   },
+   {
+    "modelo": "a",
+    "hp": 75,
+    "vel": 3,
+    "dano": 11,
+    "tom": 10124660,
+    "corLamina": 16732208
+   },
+   {
+    "modelo": "c",
+    "hp": 70,
+    "vel": 3.1,
+    "dano": 11,
+    "tom": 11045504,
+    "corLamina": 16732208
+   },
+   {
+    "modelo": "b",
+    "hp": 75,
+    "vel": 2.9,
+    "dano": 11,
+    "tom": 10124660,
+    "corLamina": 16732208
+   }
+  ]
+ ],
+ "chefe": {
+  "nome": "Capitã Vex Harrow",
+  "modelo": "c",
+  "hp": 360,
+  "vel": 3.1,
+  "dano": 16,
+  "escala": 1.12,
+  "tom": 12622482,
+  "corLamina": 16729156,
+  "ehChefe": true,
+  "fase2": false
+ },
+ "vitoria": "Vex cai no cais encharhado e a resistência toma a nave mensageira da Legião. Porto Fendido respira, livre pela primeira vez em anos, e Lira decide voar com Kael.",
+ "gancho": "Nos arquivos do pai, Lira encontrou a verdade sobre o artefato: a Casca é só metade do Núcleo Aurora. O Coração dorme no templo caído de Thessa Prime, e Sareth já partiu para lá.",
+ "proximo": "../capitulo-3/index.html",
+ "proximoTexto": "Capítulo 3: O Templo Partido"
+};
+
+const PARAMS = new URLSearchParams(location.search);
+const AUTO = PARAMS.get('auto') || '';
+window.__erros = [];
+window.addEventListener('error', e => { window.__erros.push(String(e.message || e.error)); });
+
+// ---------- base ----------
+const container = document.getElementById('cena');
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = CONFIG.exposicao || 1.1;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(CONFIG.ceu);
+scene.fog = new THREE.FogExp2(CONFIG.nevoa, CONFIG.nevoaDensidade);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 400);
+
+const hemi = new THREE.HemisphereLight(CONFIG.luzCeu, CONFIG.luzChao, CONFIG.luzAmbiente);
+scene.add(hemi);
+const sol = new THREE.DirectionalLight(CONFIG.luzSol, CONFIG.luzSolForca);
+sol.position.set(...CONFIG.solPos);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.camera.left = -34; sol.shadow.camera.right = 34;
+sol.shadow.camera.top = 34; sol.shadow.camera.bottom = -34;
+sol.shadow.camera.far = 120; sol.shadow.bias = -0.0004;
+scene.add(sol);
+if (CONFIG.preenchimento) {
+  const fill = new THREE.DirectionalLight(CONFIG.preenchimento[0], CONFIG.preenchimento[1]);
+  fill.position.set(...CONFIG.preenchimento[2]);
+  scene.add(fill);
+}
+const RAIO = CONFIG.raioArena;
+
+// textura radial suave para pontos de luz (vaga-lumes e estrelas)
+function texturaPonto() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(255,255,255,.6)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const TEX_PONTO = texturaPonto();
+
+// ---------- texturas ----------
+const texLoader = new THREE.TextureLoader();
+function textura(nome, repX, repY, srgb = true) {
+  const t = texLoader.load('./assets/texturas/' + nome);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repX, repY);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+const TEXTURAS_512 = new Set(['casca_arvore', 'concreto_sujo', 'madeira_gasta', 'parede_azul_gasta', 'parede_descascada', 'porta_enrolar_metal', 'terra_canteiro']);
+function materialPBR(base, repX, repY, opcoes = {}) {
+  const suf = TEXTURAS_512.has(base) ? '512' : '1k';
+  const m = new THREE.MeshStandardMaterial({
+    map: textura(base + '_diffuse_1k.jpg', repX, repY),
+    normalMap: textura(base + '_normal_gl_' + suf + '.jpg', repX, repY, false),
+    roughnessMap: textura(base + '_roughness_' + suf + '.jpg', repX, repY, false),
+    roughness: opcoes.roughness !== undefined ? opcoes.roughness : 1.0,
+    metalness: opcoes.metalness || 0.0,
+  });
+  if (opcoes.cor) m.color.set(opcoes.cor);
+  return m;
+}
+
+// ---------- cenário ----------
+const colisores = []; // {x, z, r}
+function registrarColisor(x, z, r) { colisores.push({ x, z, r }); }
+function caixa(w, h, d, mat, x, y, z, ry = 0, colide = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.rotation.y = ry;
+  m.castShadow = true; m.receiveShadow = true;
+  scene.add(m);
+  if (colide) registrarColisor(x, z, colide);
+  return m;
+}
+
+function montarCenario() {
+  // chão principal
+  const chao = new THREE.Mesh(
+    new THREE.CircleGeometry(RAIO + 46, 48),
+    materialPBR(CONFIG.chaoTextura, 26, 26, { roughness: CONFIG.chaoRough !== undefined ? CONFIG.chaoRough : 1, cor: CONFIG.chaoCor })
+  );
+  chao.rotation.x = -Math.PI / 2;
+  chao.receiveShadow = true;
+  scene.add(chao);
+
+  // anel de contenção da arena
+  const matParede = materialPBR(CONFIG.paredeTextura, 8, 1, { cor: CONFIG.paredeCor });
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const seg = caixa(11.5, CONFIG.paredeAltura, 1.2, matParede, Math.cos(a) * (RAIO + 3.4), CONFIG.paredeAltura / 2, Math.sin(a) * (RAIO + 3.4));
+    seg.lookAt(0, CONFIG.paredeAltura / 2, 0);
+  }
+
+  if (CONFIG.cenario === 'porto') {
+    const cores = [0x9c4a38, 0x3f6186, 0x51705a, 0x8a713f, 0x5d5d66];
+    const matTelhado = materialPBR('porta_enrolar_metal', 2, 1, { metalness: 0.2, roughness: 0.75 });
+    const posicoes = [[-14,-10,0.4],[-15,4,0.1],[13,-13,0.9],[16,7,0.3],[-6,-19,0.2],[8,17,1.2],[-19,-3,0.7],[19,-4,1.5],[4,-21,0.5],[-9,18,1.0]];
+    posicoes.forEach((p, i) => {
+      const mat = matTelhado.clone(); mat.color.set(cores[i % cores.length]);
+      caixa(6.2, 2.7, 2.5, mat, p[0], 1.35, p[1], p[2], 3.4);
+      if (i % 3 === 0) caixa(6.2, 2.7, 2.5, mat, p[0], 4.05, p[1], p[2], 3.4);
+    });
+    // guindaste
+    const matFerro = new THREE.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.6, metalness: 0.8 });
+    caixa(0.8, 15, 0.8, matFerro, -20, 7.5, -20); caixa(0.8, 15, 0.8, matFerro, -8, 7.5, -20);
+    const viga = caixa(15, 0.8, 0.8, matFerro, -14, 15, -20);
+    caixa(0.15, 6, 0.15, matFerro, -12, 11.5, -20);
+    caixa(1.6, 1.2, 1.6, matFerro, -12, 8.2, -20);
+    // postes de luz do cais
+    [[-11, 9], [12, -6], [0, 14]].forEach(p => {
+      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 5.4, 8), matFerro);
+      poste.position.set(p[0], 2.7, p[1]); poste.castShadow = true; scene.add(poste);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffc37a, emissive: 0xffa63e, emissiveIntensity: 3 }));
+      lamp.position.set(p[0], 5.5, p[1]); scene.add(lamp);
+      const luz = new THREE.PointLight(0xffa63e, 60, 22, 1.8);
+      luz.position.set(p[0], 5.3, p[1]); scene.add(luz);
+      registrarColisor(p[0], p[1], 0.5);
+    });
+    // poças com reflexo
+    const matPoca = new THREE.MeshStandardMaterial({ color: 0x2a3542, roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.55 });
+    [[-5, 3, 5], [7, 8, 4], [2, -11, 6], [-13, -14, 3.4]].forEach(p => {
+      const poca = new THREE.Mesh(new THREE.CircleGeometry(p[2], 24), matPoca);
+      poca.rotation.x = -Math.PI / 2; poca.position.set(p[0], 0.02, p[1]); poca.receiveShadow = true; scene.add(poca);
+    });
+  }
+
+  if (CONFIG.cenario === 'templo') {
+    const matPedra = materialPBR('tijolo_vermelho', 2, 3, { cor: 0x9aa48f });
+    const matPedra2 = materialPBR('concreto_sujo', 2, 2, { cor: 0x8b9683 });
+    const pilares = [[-13,-9],[13,-9],[-13,9],[13,9],[-19,0],[19,0],[-7,-16],[7,-16],[0,19],[-19,13],[19,13]];
+    pilares.forEach((p, i) => {
+      const altura = i % 4 === 3 ? 3.2 : 7.5;
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, altura, 12), matPedra);
+      pil.position.set(p[0], altura / 2, p[1]); pil.castShadow = true; pil.receiveShadow = true;
+      if (i % 5 === 4) pil.rotation.z = 0.06;
+      scene.add(pil);
+      registrarColisor(p[0], p[1], 1.25);
+    });
+    // arco caído: duas colunas e viga tombada
+    caixa(1.4, 6.4, 1.4, matPedra, -3.4, 3.2, -19, 0, 1.2);
+    caixa(1.4, 6.4, 1.4, matPedra, 3.4, 3.2, -19, 0, 1.2);
+    const viga = caixa(9.5, 1.3, 1.5, matPedra, 0.5, 5.4, -18.4, 0.25); viga.rotation.z = 0.1;
+    // altar ao fundo
+    caixa(5.4, 1.1, 3.2, matPedra2, 0, 0.55, -22.5, 0, 3.2);
+    caixa(3.4, 1.0, 2.2, matPedra2, 0, 1.6, -22.5, 0, 0);
+    const cristal = new THREE.Mesh(new THREE.OctahedronGeometry(0.55),
+      new THREE.MeshStandardMaterial({ color: 0xff5f8f, emissive: 0xd81b60, emissiveIntensity: 2.4, roughness: 0.2 }));
+    cristal.position.set(0, 2.9, -22.5); cristal.name = 'cristalAltar'; scene.add(cristal);
+    const luzCristal = new THREE.PointLight(0xff5f8f, 40, 18, 1.8);
+    luzCristal.position.set(0, 3.1, -22.5); scene.add(luzCristal);
+    // entulho e manchas de mata
+    const matGrama = materialPBR('grama', 3, 3, { cor: 0x5f7350 });
+    [[-8, 5, 4], [9, -4, 5], [-3, 13, 3.4], [15, 15, 3], [-16, -15, 4.2]].forEach(p => {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(p[2], 20), matGrama);
+      m.rotation.x = -Math.PI / 2; m.position.set(p[0], 0.02, p[1]); m.receiveShadow = true; scene.add(m);
+    });
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.4, d = 12 + (i % 3) * 5;
+      const pedra = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6 + (i % 4) * 0.25), matPedra2);
+      pedra.position.set(Math.cos(a) * d, 0.4, Math.sin(a) * d);
+      pedra.rotation.set(i, i * 2.1, i * 0.7); pedra.castShadow = true; scene.add(pedra);
+    }
+    // árvores escuras ao redor
+    const matTronco = materialPBR('casca_arvore', 1, 3);
+    const matCopa = new THREE.MeshStandardMaterial({ color: 0x24351f, roughness: 1 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2, d = RAIO + 9 + (i % 3) * 3;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 6.5, 8), matTronco);
+      tronco.position.set(x, 3.25, z); scene.add(tronco);
+      const copa = new THREE.Mesh(new THREE.SphereGeometry(3.4, 10, 8), matCopa);
+      copa.position.set(x, 8, z); copa.scale.y = 1.25; scene.add(copa);
+    }
+    // vaga-lumes de fulgor
+    const n = 130, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, d = Math.random() * (RAIO + 4);
+      pos[i * 3] = Math.cos(a) * d; pos[i * 3 + 1] = 0.5 + Math.random() * 3.4; pos[i * 3 + 2] = Math.sin(a) * d;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pontos = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xa8ffc9, size: 0.16, map: TEX_PONTO, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
+    pontos.name = 'vagalumes'; scene.add(pontos);
+  }
+
+  if (CONFIG.cenario === 'farol') {
+    // torre do farol ao fundo
+    const matMetal = materialPBR('porta_enrolar_metal', 3, 6, { cor: 0x565e68, metalness: 0.3, roughness: 0.55 });
+    const torre = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 5.2, 30, 18), matMetal);
+    torre.position.set(0, 15, -40); torre.castShadow = true; scene.add(torre);
+    const cabine = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.1, 3.4, 18),
+      new THREE.MeshStandardMaterial({ color: 0x20262e, roughness: 0.4, metalness: 0.5, emissive: 0xff7a2e, emissiveIntensity: 0.55 }));
+    cabine.position.set(0, 31.5, -40); scene.add(cabine);
+    const luzFarol = new THREE.PointLight(0xff8a3e, 300, 90, 1.6);
+    luzFarol.position.set(0, 31.5, -40); scene.add(luzFarol);
+    const feixe = new THREE.Mesh(new THREE.ConeGeometry(3.2, 34, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffa63e, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    feixe.position.set(0, 31.5, -40); feixe.rotation.z = Math.PI / 2; feixe.name = 'feixe';
+    const piv = new THREE.Group(); piv.position.set(0, 31.5, -40); feixe.position.set(17, 0, 0); piv.add(feixe); scene.add(piv);
+    piv.name = 'pivoFarol';
+    // eclipse no céu
+    const disco = new THREE.Mesh(new THREE.CircleGeometry(11, 40), new THREE.MeshBasicMaterial({ color: 0x05060a }));
+    disco.position.set(-38, 42, -95); disco.lookAt(0, 6, 0); scene.add(disco);
+    const anel = new THREE.Mesh(new THREE.RingGeometry(11.1, 12.6, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff6a26, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+    anel.position.copy(disco.position); anel.lookAt(0, 6, 0); scene.add(anel);
+    const anel2 = new THREE.Mesh(new THREE.RingGeometry(12.7, 14.6, 48),
+      new THREE.MeshBasicMaterial({ color: 0xffa63e, transparent: true, opacity: 0.3, side: THREE.DoubleSide }));
+    anel2.position.copy(disco.position); anel2.lookAt(0, 6, 0); scene.add(anel2);
+    // estrelas
+    const n = 420, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, e = 0.25 + Math.random() * 1.2, d = 150;
+      pos[i * 3] = Math.cos(a) * Math.cos(e) * d; pos[i * 3 + 1] = Math.sin(e) * d; pos[i * 3 + 2] = Math.sin(a) * Math.cos(e) * d;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xcfe0ff, size: 1.6, map: TEX_PONTO, sizeAttenuation: false, transparent: true, opacity: 0.85, depthWrite: false })));
+    // consoles e caixotes do convés
+    const matConsole = new THREE.MeshStandardMaterial({ color: 0x39424e, roughness: 0.5, metalness: 0.3 });
+    const matTela = new THREE.MeshStandardMaterial({ color: 0x0c2b26, emissive: 0x2effc9, emissiveIntensity: 0.9, roughness: 0.3 });
+    [[-12, -8], [12, -8], [-16, 6], [16, 6], [0, -17]].forEach(p => {
+      caixa(2.6, 1.25, 0.9, matConsole, p[0], 0.62, p[1], p[0] > 0 ? -0.4 : 0.4, 1.6);
+      const tela = caixa(2.0, 0.7, 0.08, matTela, p[0], 1.15, p[1], p[0] > 0 ? -0.4 : 0.4, 0);
+      tela.rotation.x = -0.35;
+    });
+    const matCaixote = materialPBR('madeira_gasta', 1, 1, { cor: 0x6b6f75 });
+    [[-7, 12], [8, 13], [-18, -13], [18, -14], [5, 19]].forEach(p => {
+      caixa(1.9, 1.9, 1.9, matCaixote, p[0], 0.95, p[1], p[0] * 0.2, 1.5);
+    });
+    // trilhos de luz do convés
+    const matTrilho = new THREE.MeshBasicMaterial({ color: 0xff8a3e });
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const t = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.22), matTrilho);
+      t.position.set(Math.cos(a) * (RAIO - 1.2), 0.04, Math.sin(a) * (RAIO - 1.2));
+      t.lookAt(0, 0.04, 0); scene.add(t);
+    }
+  }
+}
+
+// ---------- personagens ----------
+const loaderGLB = new GLTFLoader();
+const modelos = {};
+function carregarModelo(chave, arquivo) {
+  return new Promise((resolve, reject) => loaderGLB.load('./assets/' + arquivo, g => { modelos[chave] = g; resolve(g); }, undefined, reject));
+}
+
+function criarLamina(cor) {
+  const g = new THREE.Group();
+  const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.27, 10),
+    new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 0.45, metalness: 0.75 }));
+  cabo.position.y = 0.02;
+  const lam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.004, 1.06, 8),
+    new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 2.8, roughness: 0.25 }));
+  lam.position.y = 0.68;
+  const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.022, 1.06, 8),
+    new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.position.y = 0.68;
+  const luz = new THREE.PointLight(cor, 5, 4.5, 1.8);
+  luz.position.y = 0.6;
+  g.add(cabo, lam, halo, luz);
+  return g;
+}
+
+function criarPersonagem(chaveModelo, opcoes) {
+  const fonte = modelos[chaveModelo];
+  const raiz = SkeletonUtils.clone(fonte.scene);
+  raiz.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.material = o.material.clone();
+      if (opcoes.tom && o.material.color) o.material.color.multiply(new THREE.Color(opcoes.tom));
+      if (opcoes.emissivo && o.material.emissive) { o.material.emissive.set(opcoes.emissivo); o.material.emissiveIntensity = 0.25; }
+      o.material.transparent = true;
+    }
+  });
+  const mixer = new THREE.AnimationMixer(raiz);
+  const acoes = {};
+  ['idle', 'walk', 'run'].forEach(nome => {
+    const clip = THREE.AnimationClip.findByName(fonte.animations, nome);
+    if (clip) { acoes[nome] = mixer.clipAction(clip); acoes[nome].enabled = true; }
+  });
+  let mao = null, braco = null, antebraco = null;
+  raiz.traverse(o => {
+    if (o.isBone) {
+      if (o.name === 'Bip01_R_Hand') mao = o;
+      if (o.name === 'Bip01_R_UpperArm') braco = o;
+      if (o.name === 'Bip01_R_Forearm') antebraco = o;
+    }
+  });
+  const lamina = criarLamina(opcoes.corLamina);
+  if (mao) {
+    // a cadeia do braço Bip01 corre ao longo do eixo X da mão: a lâmina sai pelo punho
+    lamina.position.set(0.04, 0.01, 0);
+    lamina.rotation.set(0, 0, -Math.PI / 2);
+    mao.add(lamina);
+  }
+  const grupo = new THREE.Group();
+  grupo.add(raiz);
+  grupo.scale.setScalar(opcoes.escala || 1);
+  scene.add(grupo);
+  // barra de vida sobre a cabeça (inimigos)
+  let barra = null, barraFrente = null;
+  if (opcoes.comBarra) {
+    barra = new THREE.Group();
+    const fundo = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthTest: false }));
+    fundo.scale.set(1.06, 0.15, 1);
+    barraFrente = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x53e06a, transparent: true, depthTest: false }));
+    barraFrente.scale.set(1.0, 0.1, 1);
+    barraFrente.center.set(0, 0.5);
+    barraFrente.position.x = -0.5;
+    barra.add(fundo, barraFrente);
+    barra.position.y = 2.18 * (opcoes.escala || 1);
+    grupo.add(barra);
+  }
+  const p = {
+    grupo, raiz, mixer, acoes, mao, braco, antebraco, barra, barraFrente,
+    acaoAtual: '', hp: opcoes.hp, hpMax: opcoes.hp, dano: opcoes.dano || 10,
+    vel: opcoes.vel || 2.6, atacando: 0, tempoAtaque: 0, recarga: 0,
+    defendendo: false, morto: false, tempoMorte: 0, fase2: false,
+    ehChefe: !!opcoes.ehChefe, nome: opcoes.nome || '',
+    alvo: null, esperaAtaque: Math.random() * 0.5,
+  };
+  tocarAcao(p, 'idle');
+  return p;
+}
+function tocarAcao(p, nome, fade = 0.18) {
+  if (!p.acoes[nome] || p.acaoAtual === nome) return;
+  const anterior = p.acoes[p.acaoAtual];
+  const nova = p.acoes[nome];
+  nova.reset().setEffectiveWeight(1).fadeIn(fade).play();
+  if (anterior) anterior.fadeOut(fade);
+  p.acaoAtual = nome;
+}
+
+// curva do golpe de lâmina aplicada sobre os ossos do braço direito
+const _q = new THREE.Quaternion(), _e = new THREE.Euler();
+function aplicarGolpe(p, progresso) {
+  // progresso 0..1: levanta, corta, recolhe
+  let angBraco, angAnte;
+  if (progresso < 0.3) { const t = progresso / 0.3; angBraco = -1.5 * t; angAnte = -0.7 * t; }
+  else if (progresso < 0.55) { const t = (progresso - 0.3) / 0.25; angBraco = -1.5 + 2.6 * t; angAnte = -0.7 + 1.1 * t; }
+  else { const t = (progresso - 0.55) / 0.45; angBraco = 1.1 * (1 - t); angAnte = 0.4 * (1 - t); }
+  if (p.braco) { _e.set(angBraco, 0, 0.35 * Math.sin(progresso * Math.PI)); _q.setFromEuler(_e); p.braco.quaternion.multiply(_q); }
+  if (p.antebraco) { _e.set(angAnte, 0, 0); _q.setFromEuler(_e); p.antebraco.quaternion.multiply(_q); }
+}
+function aplicarDefesa(p) {
+  if (p.braco) { _e.set(-0.9, 0, -0.7); _q.setFromEuler(_e); p.braco.quaternion.multiply(_q); }
+  if (p.antebraco) { _e.set(-1.5, 0, 0.4); _q.setFromEuler(_e); p.antebraco.quaternion.multiply(_q); }
+}
+
+// ---------- estado do jogo ----------
+let jogador = null;
+const inimigos = [];
+let fase = 'carregando'; // carregando | inicio | jogando | vitoria | derrota
+let ondaAtual = -1, geradosNaOnda = 0, filaDeGeracao = [], tempoGeracao = 0;
+let tempo = 0, dicaIdx = 0, dicaTimer = 0;
+
+const el = id => document.getElementById(id);
+function mostrarDica(texto, ms) {
+  const d = el('dica'); d.innerHTML = texto; d.style.opacity = 1;
+  clearTimeout(mostrarDica._t);
+  mostrarDica._t = setTimeout(() => d.style.opacity = 0, ms || 5200);
+}
+const dicasVistas = {};
+window.__dicasVistas = dicasVistas;
+function dicaOnce(chave, texto, ms) {
+  if (dicasVistas[chave]) return;
+  dicasVistas[chave] = true;
+  mostrarDica(texto, ms);
+}
+const NO_TOQUE = () => document.body.classList.contains('toque');
+const TXT_MOVER = () => NO_TOQUE()
+  ? 'Arraste a <b>manete</b> à esquerda para andar e desviar dos golpes.'
+  : 'Ande com <b>WASD</b> ou as setas. Arraste o mouse para girar a câmera.';
+const TXT_ATACAR = () => NO_TOQUE()
+  ? 'Inimigo perto! Toque em <b>ATACAR</b> para golpear com a lâmina.'
+  : 'Inimigo perto! Aperte <b>J</b> ou clique para golpear com a lâmina.';
+const TXT_DEFENDER = () => NO_TOQUE()
+  ? 'O inimigo ergueu a lâmina! Segure <b>DEFESA</b> para bloquear e contra-ataque em seguida.'
+  : 'O inimigo ergueu a lâmina! Segure <b>K</b> ou <b>Shift</b> para defender e contra-ataque em seguida.';
+function atualizarHUD() {
+  if (jogador) el('vida').style.width = Math.max(0, (jogador.hp / jogador.hpMax) * 100) + '%';
+  const vivos = inimigos.filter(i => !i.morto).length;
+  el('onda').textContent = ondaAtual >= 0 && ondaAtual < CONFIG.ondas.length
+    ? 'Onda ' + (ondaAtual + 1) + ' de ' + CONFIG.ondas.length + ' · Inimigos: ' + (vivos + filaDeGeracao.length)
+    : (ondaAtual >= CONFIG.ondas.length ? 'Duelo final' : '');
+  const chefe = inimigos.find(i => i.ehChefe && !i.morto);
+  if (chefe) {
+    el('chefe').style.display = 'block';
+    el('chefe-nome').textContent = chefe.nome;
+    el('chefe-vida').style.width = Math.max(0, (chefe.hp / chefe.hpMax) * 100) + '%';
+  } else el('chefe').style.display = 'none';
+}
+
+function gerarInimigo(spec, posicao) {
+  const ini = criarPersonagem(spec.modelo, {
+    hp: spec.hp, dano: spec.dano, vel: spec.vel, comBarra: true,
+    tom: spec.tom, escala: spec.escala || 1, corLamina: spec.corLamina || 0xff5030,
+    ehChefe: !!spec.ehChefe, nome: spec.nome || '',
+  });
+  ini.grupo.position.copy(posicao);
+  ini.raiz.traverse(o => { if (o.isMesh) o.material.opacity = 0; });
+  ini.nascendo = 1.4;
+  ini.spec = spec;
+  inimigos.push(ini);
+  if (spec.modelo === 'c' && !spec.ehChefe) dicaOnce('inimigo-c', NO_TOQUE()
+    ? 'Novo inimigo: o batedor da Legião é o mais veloz de todos. Segure <b>DEFESA</b> para quebrar o ritmo dele e contra-ataque.'
+    : 'Novo inimigo: o batedor da Legião é o mais veloz de todos. Segure <b>K</b> ou <b>Shift</b> para quebrar o ritmo dele e contra-ataque.', 5600);
+  return ini;
+}
+function pontosDeEntrada() {
+  const pts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.5;
+    pts.push(new THREE.Vector3(Math.cos(a) * (RAIO - 2.5), 0, Math.sin(a) * (RAIO - 2.5)));
+  }
+  return pts;
+}
+function iniciarOnda(idx) {
+  ondaAtual = idx;
+  const pts = pontosDeEntrada();
+  if (idx < CONFIG.ondas.length) {
+    filaDeGeracao = CONFIG.ondas[idx].map((s, i) => ({ spec: s, pos: pts[(i * 2 + idx) % pts.length] }));
+    if (idx === 1) dicaOnce('onda2', 'Onda 2: a Legião aperta o cerco e vem mais forte. Não fique encurralado entre os contêineres: quem cerca você, vence.', 5600);
+  } else {
+    filaDeGeracao = [{ spec: CONFIG.chefe, pos: new THREE.Vector3(0, 0, -(RAIO - 4)) }];
+    el('objetivo').textContent = 'Duelo final: derrote a Capitã Vex Harrow e liberte Porto Fendido.';
+    dicaOnce('chefe', NO_TOQUE()
+      ? 'Chefe: <b>Capitã Vex Harrow</b>! Ela é rápida: segure <b>DEFESA</b> no golpe dela e toque em <b>ATACAR</b> logo depois.'
+      : 'Chefe: <b>Capitã Vex Harrow</b>! Ela é rápida: segure <b>K</b> ou <b>Shift</b> no golpe dela e aperte <b>J</b> logo depois.', 6400);
+  }
+  tempoGeracao = 0.4;
+  atualizarHUD();
+}
+
+function danoEmAlvo(alvo, quantidade, origemPos) {
+  if (alvo.morto) return;
+  let q = quantidade;
+  if (alvo === jogador && jogador.defendendo) {
+    const dir = new THREE.Vector3().subVectors(origemPos, jogador.grupo.position); dir.y = 0; dir.normalize();
+    const frente = new THREE.Vector3(Math.sin(jogador.grupo.rotation.y), 0, Math.cos(jogador.grupo.rotation.y));
+    if (dir.dot(frente) > 0.1) { q = Math.round(quantidade * 0.12); dicaOnce('bloqueio-ok', 'Bloqueio firme! A defesa segura quase todo o impacto. Contra-ataque agora.', 3000); }
+  }
+  alvo.hp -= q;
+  alvo.raiz.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setHex(0x661111); } });
+  setTimeout(() => alvo.raiz.traverse(o => { if (o.isMesh && o.material.emissive) o.material.emissive.setHex(0x000000); }), 90);
+  // recuo
+  const recuo = new THREE.Vector3().subVectors(alvo.grupo.position, origemPos); recuo.y = 0; recuo.normalize().multiplyScalar(0.35);
+  alvo.grupo.position.add(recuo);
+  if (alvo.barraFrente) {
+    const f = Math.max(0, alvo.hp / alvo.hpMax);
+    alvo.barraFrente.scale.x = f;
+    alvo.barraFrente.material.color.setHSL(f * 0.33, 0.85, 0.5);
+  }
+  if (alvo.hp <= 0) matar(alvo);
+  if (alvo === jogador) {
+    el('dano-flash').style.opacity = 1;
+    setTimeout(() => el('dano-flash').style.opacity = 0, 130);
+    atualizarHUD();
+    if (jogador.hp <= 0 && fase === 'jogando') derrota();
+  }
+}
+function matar(p) {
+  p.morto = true; p.tempoMorte = 0;
+  if (p.barra) p.barra.visible = false;
+  atualizarHUD();
+}
+
+// ---------- entrada ----------
+const teclas = {};
+let joyX = 0, joyY = 0, tocandoAtq = false, tocandoDef = false;
+let camYaw = Math.PI, camPitch = 0.32, arrastando = false, ultX = 0, ultY = 0;
+addEventListener('keydown', e => { teclas[e.code] = true; if (e.code === 'Space') e.preventDefault(); });
+addEventListener('keyup', e => { teclas[e.code] = false; });
+renderer.domElement.addEventListener('pointerdown', e => { arrastando = true; ultX = e.clientX; ultY = e.clientY; });
+addEventListener('pointerup', () => arrastando = false);
+addEventListener('pointermove', e => {
+  if (!arrastando) return;
+  camYaw -= (e.clientX - ultX) * 0.005;
+  camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - ultY) * 0.004, 0.05, 1.1);
+  ultX = e.clientX; ultY = e.clientY;
+});
+let cliqueX = 0, cliqueY = 0, cliqueT = 0;
+renderer.domElement.addEventListener('pointerdown', e => { cliqueX = e.clientX; cliqueY = e.clientY; cliqueT = performance.now(); });
+addEventListener('pointerup', e => {
+  if (e.pointerType === 'mouse' && fase === 'jogando' && Math.hypot(e.clientX - cliqueX, e.clientY - cliqueY) < 6 && performance.now() - cliqueT < 350) tentarAtaqueJogador();
+});
+function configurarToque() {
+  if (!('ontouchstart' in window) && !navigator.maxTouchPoints) return;
+  document.body.classList.add('toque');
+  const joy = el('joy'), knob = el('joyc');
+  let joyId = null;
+  joy.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; moverJoy(e.changedTouches[0]); e.preventDefault(); }, { passive: false });
+  addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) if (t.identifier === joyId) moverJoy(t);
+  }, { passive: false });
+  addEventListener('touchend', e => {
+    for (const t of e.changedTouches) if (t.identifier === joyId) { joyId = null; joyX = joyY = 0; knob.style.transform = 'translate(-50%,-50%)'; }
+  });
+  function moverJoy(t) {
+    const r = joy.getBoundingClientRect();
+    let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+    const max = r.width / 2 - 8, d = Math.hypot(dx, dy);
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+    joyX = dx / max; joyY = dy / max;
+  }
+  const batq = el('batq'), bdef = el('bdef');
+  batq.addEventListener('touchstart', e => { e.preventDefault(); batq.classList.add('pressionado'); tentarAtaqueJogador(); }, { passive: false });
+  batq.addEventListener('touchend', () => batq.classList.remove('pressionado'));
+  bdef.addEventListener('touchstart', e => { e.preventDefault(); tocandoDef = true; bdef.classList.add('pressionado'); }, { passive: false });
+  bdef.addEventListener('touchend', () => { tocandoDef = false; bdef.classList.remove('pressionado'); });
+}
+
+// ---------- combate ----------
+function tentarAtaqueJogador() {
+  if (fase !== 'jogando' || !jogador || jogador.morto) return;
+  if (jogador.atacando > 0 || jogador.recarga > 0) return;
+  jogador.atacando = 0.001; jogador.tempoAtaque = 0;
+}
+function resolverGolpe(atacante, alvos, alcance, arcoCos) {
+  const pos = atacante.grupo.position;
+  const frente = new THREE.Vector3(Math.sin(atacante.grupo.rotation.y), 0, Math.cos(atacante.grupo.rotation.y));
+  for (const alvo of alvos) {
+    if (alvo.morto) continue;
+    const d = alvo.grupo.position.distanceTo(pos);
+    if (d > alcance) continue;
+    const dir = new THREE.Vector3().subVectors(alvo.grupo.position, pos); dir.y = 0; dir.normalize();
+    if (dir.dot(frente) < arcoCos) continue;
+    danoEmAlvo(alvo, atacante.dano, pos);
+  }
+}
+
+function atualizarPersonagem(p, dt, ehJogador) {
+  p.mixer.update(dt);
+  if (p.atacando > 0) {
+    p.tempoAtaque += dt;
+    const prog = p.tempoAtaque / 0.42;
+    if (prog >= 1) { p.atacando = 0; p.recarga = ehJogador ? 0.16 : 0.5; }
+    else {
+      aplicarGolpe(p, prog);
+      if (!p.golpeAplicado && prog > 0.42) {
+        p.golpeAplicado = true;
+        if (ehJogador) resolverGolpe(p, inimigos, 2.5, 0.15);
+        else resolverGolpe(p, [jogador], 2.5, 0.0);
+      }
+    }
+  } else p.golpeAplicado = false;
+  if (p.recarga > 0) p.recarga -= dt;
+  if (p.defendendo) aplicarDefesa(p);
+  if (p.morto) {
+    p.tempoMorte += dt;
+    const alvo = Math.min(1, p.tempoMorte / 0.55);
+    p.grupo.rotation.x = -Math.PI / 2 * alvo * 0.92;
+    if (p.tempoMorte > 2.2) p.grupo.position.y = -Math.min(1.4, (p.tempoMorte - 2.2) * 0.5);
+  }
+}
+
+function atualizarInimigo(ini, dt) {
+  if (ini.morto) { atualizarPersonagem(ini, dt, false); return; }
+  if (ini.nascendo > 0) {
+    ini.nascendo -= dt * 1.4;
+    const op = THREE.MathUtils.clamp(1 - ini.nascendo, 0, 1);
+    ini.raiz.traverse(o => { if (o.isMesh) o.material.opacity = op; });
+    if (ini.nascendo <= 0) ini.raiz.traverse(o => { if (o.isMesh) o.material.opacity = 1; });
+    atualizarPersonagem(ini, dt, false);
+    return;
+  }
+  // fase 2 do chefe
+  if (ini.ehChefe && CONFIG.chefe.fase2 && !ini.fase2 && ini.hp < ini.hpMax / 2) {
+    ini.fase2 = true; ini.vel *= 1.28; ini.dano = Math.round(ini.dano * 1.25);
+    mostrarDica(CONFIG.chefe.textoFase2 || (ini.nome + ' enfureceu!'));
+  }
+  const pos = ini.grupo.position, jp = jogador.grupo.position;
+  const dist = pos.distanceTo(jp);
+  const dir = new THREE.Vector3().subVectors(jp, pos); dir.y = 0; dir.normalize();
+  const angAlvo = Math.atan2(dir.x, dir.z);
+  let dif = angAlvo - ini.grupo.rotation.y;
+  while (dif > Math.PI) dif -= Math.PI * 2;
+  while (dif < -Math.PI) dif += Math.PI * 2;
+  ini.grupo.rotation.y += dif * Math.min(1, dt * 8);
+  if (ini.atacando > 0) { atualizarPersonagem(ini, dt, false); return; }
+  if (dist > 2.15) {
+    const passo = Math.min(dist - 2.0, ini.vel * dt);
+    pos.addScaledVector(dir, passo);
+    // separação simples entre inimigos
+    for (const outro of inimigos) {
+      if (outro === ini || outro.morto) continue;
+      const d2 = pos.distanceTo(outro.grupo.position);
+      if (d2 < 1.1 && d2 > 0.001) {
+        const emp = new THREE.Vector3().subVectors(pos, outro.grupo.position); emp.y = 0; emp.normalize();
+        pos.addScaledVector(emp, (1.1 - d2) * 0.5);
+      }
+    }
+    limitarArena(pos, 0.6);
+    tocarAcao(ini, ini.vel > 3.0 ? 'run' : 'walk');
+  } else {
+    tocarAcao(ini, 'idle');
+    ini.esperaAtaque -= dt;
+    if (ini.esperaAtaque <= 0 && ini.recarga <= 0) {
+      dicaOnce('defender', TXT_DEFENDER(), 4600);
+      ini.atacando = 0.001; ini.tempoAtaque = 0;
+      ini.esperaAtaque = 0.9 + Math.random() * 0.9;
+    }
+  }
+  atualizarPersonagem(ini, dt, false);
+}
+function limitarArena(pos, margem) {
+  const d = Math.hypot(pos.x, pos.z), max = RAIO - margem;
+  if (d > max) { pos.x *= max / d; pos.z *= max / d; }
+  for (const c of colisores) {
+    const dx = pos.x - c.x, dz = pos.z - c.z, dc = Math.hypot(dx, dz);
+    if (dc < c.r + 0.45 && dc > 0.001) { pos.x = c.x + dx / dc * (c.r + 0.45); pos.z = c.z + dz / dc * (c.r + 0.45); }
+  }
+}
+
+// autopiloto simples para capturas de teste
+function autopiloto(dt) {
+  if (!jogador || jogador.morto) return null;
+  const alvo = inimigos.filter(i => !i.morto && !(i.nascendo > 0)).sort((a, b) =>
+    a.grupo.position.distanceTo(jogador.grupo.position) - b.grupo.position.distanceTo(jogador.grupo.position))[0];
+  if (!alvo) return null;
+  const dist = jogador.grupo.position.distanceTo(alvo.grupo.position);
+  if (dist < 2.2) { tentarAtaqueJogador(); return { x: 0, y: 0, alvo }; }
+  const dir = new THREE.Vector3().subVectors(alvo.grupo.position, jogador.grupo.position); dir.y = 0; dir.normalize();
+  return { x: dir.x, y: dir.z, alvo };
+}
+
+function atualizarJogador(dt) {
+  const p = jogador;
+  if (p.morto) { atualizarPersonagem(p, dt, true); return; }
+  p.defendendo = !!(teclas['KeyK'] || teclas['ShiftLeft'] || teclas['ShiftRight'] || tocandoDef);
+  let mx = 0, mz = 0;
+  if (teclas['KeyW'] || teclas['ArrowUp']) mz -= 1;
+  if (teclas['KeyS'] || teclas['ArrowDown']) mz += 1;
+  if (teclas['KeyA'] || teclas['ArrowLeft']) mx -= 1;
+  if (teclas['KeyD'] || teclas['ArrowRight']) mx += 1;
+  if (Math.abs(joyX) > 0.12 || Math.abs(joyY) > 0.12) { mx += joyX; mz += joyY; }
+  let auto = null;
+  if (AUTO === 'combate') auto = autopiloto(dt);
+  if (auto) { mx = auto.x; mz = auto.y; if (auto.alvo) camYaw = Math.atan2(-(auto.alvo.grupo.position.x - p.grupo.position.x), -(auto.alvo.grupo.position.z - p.grupo.position.z)) + Math.PI; }
+  if (teclas['KeyQ']) camYaw += dt * 1.8;
+  if (teclas['KeyE']) camYaw -= dt * 1.8;
+  if (teclas['KeyJ'] || teclas['Space']) tentarAtaqueJogador();
+  const mov = new THREE.Vector3();
+  const compr = Math.hypot(mx, mz);
+  if (compr > 0.05 && !p.defendendo) {
+    const nx = mx / Math.max(1, compr), nz = mz / Math.max(1, compr);
+    const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+    mov.set(-nx * cos - nz * sin, 0, nx * sin - nz * cos);
+    // em autopiloto, mx/mz já estão em espaço do mundo
+    if (auto) mov.set(mx, 0, mz);
+    mov.normalize();
+    const vel = (compr > 1.4 ? 5.4 : 3.6) * (p.atacando > 0 ? 0.35 : 1);
+    p.grupo.position.addScaledVector(mov, vel * dt);
+    limitarArena(p.grupo.position, 0.6);
+    const ang = Math.atan2(mov.x, mov.z);
+    let dif = ang - p.grupo.rotation.y;
+    while (dif > Math.PI) dif -= Math.PI * 2;
+    while (dif < -Math.PI) dif += Math.PI * 2;
+    p.grupo.rotation.y += dif * Math.min(1, dt * 10);
+    tocarAcao(p, vel > 4.4 ? 'run' : 'walk');
+  } else {
+    // parado: vira para o inimigo mais próximo quando ataca
+    tocarAcao(p, 'idle');
+  }
+  if (p.defendendo) tocarAcao(p, 'idle');
+  atualizarPersonagem(p, dt, true);
+  // câmera em terceira pessoa
+  const dist = 6.4, alt = 2.1;
+  const cx = p.grupo.position.x - Math.sin(camYaw) * Math.cos(camPitch) * dist;
+  const cz = p.grupo.position.z - Math.cos(camYaw) * Math.cos(camPitch) * dist;
+  const cy = p.grupo.position.y + alt + Math.sin(camPitch) * dist;
+  camera.position.lerp(new THREE.Vector3(cx, Math.max(0.7, cy), cz), 1 - Math.pow(0.0001, dt));
+  camera.lookAt(p.grupo.position.x, p.grupo.position.y + 1.6, p.grupo.position.z);
+}
+
+// ---------- fluxo ----------
+function iniciarJogo() {
+  el('inicio').classList.add('oculto');
+  el('vitoria').classList.add('oculto');
+  el('derrota').classList.add('oculto');
+  el('hud').classList.remove('oculto');
+  el('objetivo').classList.remove('oculto');
+  el('objetivo').textContent = CONFIG.objetivo;
+  document.body.classList.add('jogando');
+  fase = 'jogando';
+  dicaOnce('mover', TXT_MOVER(), 5200);
+  iniciarOnda(0);
+  atualizarHUD();
+}
+function vitoria() {
+  if (fase !== 'jogando') return;
+  fase = 'vitoria';
+  el('dica').style.opacity = 0;
+  document.body.classList.remove('jogando');
+  el('vitoria-titulo').textContent = CONFIG.titulo;
+  el('vitoria-txt').textContent = CONFIG.vitoria;
+  el('gancho-txt').textContent = CONFIG.gancho;
+  const prox = el('proximo');
+  if (CONFIG.proximo) { prox.href = CONFIG.proximo; prox.textContent = CONFIG.proximoTexto || 'Próximo capítulo'; prox.classList.remove('oculto'); }
+  else prox.classList.add('oculto');
+  el('vitoria').classList.remove('oculto');
+  el('chefe').style.display = 'none';
+}
+function derrota() {
+  fase = 'derrota';
+  el('dica').style.opacity = 0;
+  document.body.classList.remove('jogando');
+  el('derrota').classList.remove('oculto');
+}
+function reiniciar() { location.href = location.pathname + (AUTO ? '?auto=' + AUTO : ''); }
+el('jogar').addEventListener('click', iniciarJogo);
+el('de-novo').addEventListener('click', reiniciar);
+el('tentar').addEventListener('click', reiniciar);
+
+const relogio = new THREE.Clock();
+const FATOR_TEMPO = parseFloat(PARAMS.get('velocidade')) || 1;
+function laco() {
+  requestAnimationFrame(laco);
+  const dt = Math.min(0.05, relogio.getDelta()) * FATOR_TEMPO;
+  tempo += dt;
+  const cristal = scene.getObjectByName('cristalAltar');
+  if (cristal) { cristal.rotation.y += dt * 0.8; cristal.position.y = 2.9 + Math.sin(tempo * 1.6) * 0.14; }
+  const vag = scene.getObjectByName('vagalumes');
+  if (vag) vag.rotation.y += dt * 0.014;
+  const pivo = scene.getObjectByName('pivoFarol');
+  if (pivo) pivo.rotation.y += dt * 0.35;
+  if (fase === 'jogando') {
+    if (filaDeGeracao.length) {
+      tempoGeracao -= dt;
+      if (tempoGeracao <= 0) {
+        const g = filaDeGeracao.shift();
+        gerarInimigo(g.spec, g.pos);
+        tempoGeracao = 0.85;
+        atualizarHUD();
+      }
+    }
+    atualizarJogador(dt);
+    const perto = inimigos.find(i => !i.morto && jogador && i.grupo.position.distanceTo(jogador.grupo.position) < 6);
+    if (perto) dicaOnce('atacar', TXT_ATACAR(), 4600);
+    for (const ini of [...inimigos]) atualizarInimigo(ini, dt);
+    // limpar mortos antigos
+    for (let i = inimigos.length - 1; i >= 0; i--) {
+      if (inimigos[i].morto && inimigos[i].tempoMorte > 3.4) {
+        scene.remove(inimigos[i].grupo); inimigos.splice(i, 1);
+      }
+    }
+    const vivos = inimigos.filter(i => !i.morto).length;
+    if (!filaDeGeracao.length && vivos === 0 && jogador && !jogador.morto) {
+      if (ondaAtual < CONFIG.ondas.length) iniciarOnda(ondaAtual + 1);
+      else vitoria();
+    }
+    dicaTimer += dt;
+  } else if (jogador) {
+    jogador.mixer.update(dt);
+    const dist = 6.4;
+    const cx = jogador.grupo.position.x - Math.sin(camYaw) * dist;
+    const cz = jogador.grupo.position.z - Math.cos(camYaw) * dist;
+    camera.position.lerp(new THREE.Vector3(cx, 3.4, cz), 0.04);
+    camera.lookAt(jogador.grupo.position.x, 1.5, jogador.grupo.position.z);
+  }
+  renderer.render(scene, camera);
+  window.__dbg = {
+    fase, onda: ondaAtual, fila: filaDeGeracao.length,
+    jogador: jogador ? { x: +jogador.grupo.position.x.toFixed(1), z: +jogador.grupo.position.z.toFixed(1), hp: jogador.hp } : null,
+    inimigos: inimigos.map(i => ({ x: +i.grupo.position.x.toFixed(1), z: +i.grupo.position.z.toFixed(1), hp: i.hp, morto: i.morto, nasc: +(i.nascendo || 0).toFixed(2) })),
+  };
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- carga inicial ----------
+(async () => {
+  try {
+    montarCenario();
+    await Promise.all([
+      carregarModelo('heroi', 'heroi.glb'),
+      carregarModelo('a', 'inimigo_a.glb'),
+      carregarModelo('b', 'inimigo_b.glb'),
+      carregarModelo('c', 'inimigo_c.glb'),
+    ]);
+    jogador = criarPersonagem('heroi', {
+      hp: CONFIG.jogadorHp, dano: CONFIG.jogadorDano, vel: 3.6,
+      tom: 0xbfc8d4, corLamina: 0x59d8ff, escala: 1,
+    });
+    jogador.grupo.position.set(0, 0, 8);
+    jogador.grupo.rotation.y = Math.PI;
+    el('titulo').textContent = 'Capítulo ' + CONFIG.numero + ': ' + CONFIG.titulo;
+    el('recap').textContent = CONFIG.recap;
+    el('objetivo-txt').textContent = 'Objetivo: ' + CONFIG.objetivo;
+    el('controles-txt').textContent = 'Computador: WASD anda, arrastar o mouse gira a câmera, clique ou J ataca, K ou Shift defende. Celular: manete anda, botões atacam e defendem.';
+    el('carregando').classList.add('oculto');
+    el('jogar').classList.remove('oculto');
+    configurarToque();
+    fase = 'inicio';
+    window.__pronto = true;
+    if (AUTO) {
+      iniciarJogo();
+      if (AUTO === 'vitoria') setTimeout(() => { for (const i of inimigos) i.morto = true; filaDeGeracao = []; ondaAtual = CONFIG.ondas.length; vitoria(); }, 1600);
+    }
+    laco();
+  } catch (err) {
+    window.__erros.push('carga: ' + (err && err.message));
+    el('carregando').textContent = 'Erro ao carregar o capítulo: ' + (err && err.message);
+    console.error(err);
+  }
+})();
+</script>
+</body>
+</html>
