@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OS FARÓIS DO VÉU — Capítulo 1: O Despertar no Farol Sete | Luduranoficiall</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#04060a; font-family:'Segoe UI', system-ui, -apple-system, sans-serif; color:#e8f1f8; }
+  #c { position:fixed; inset:0; display:block; touch-action:none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; inset:0; pointer-events:none; z-index:10; }
+  #wa { position:fixed; top:12px; right:12px; z-index:40; pointer-events:auto;
+        background:#1faa55; color:#fff; text-decoration:none; font-weight:600; font-size:14px;
+        padding:9px 16px; border-radius:999px; box-shadow:0 4px 14px rgba(0,0,0,.45);
+        display:flex; align-items:center; gap:8px; }
+  #wa:hover { background:#22c05e; }
+  #hpwrap { position:fixed; top:12px; left:12px; width:min(240px,38vw); }
+  #hpwrap .lbl { font-size:11px; letter-spacing:.18em; color:#9fd8e8; text-shadow:0 1px 3px #000; margin-bottom:4px; }
+  .bar { height:12px; background:rgba(10,16,24,.72); border:1px solid rgba(140,200,230,.45); border-radius:6px; overflow:hidden; }
+  .bar > div { height:100%; width:100%; transition:width .18s ease; }
+  #hpfill { background:linear-gradient(90deg,#1e7f9e,#4fe3ff); }
+  #wave { position:fixed; top:56px; left:12px; font-size:12px; letter-spacing:.14em; color:#cfe9f5;
+          background:rgba(8,14,22,.55); padding:4px 10px; border-radius:999px; border:1px solid rgba(140,200,230,.25); }
+  #bossbar { position:fixed; top:64px; left:50%; transform:translateX(-50%); width:min(430px,56vw); display:none; text-align:center; }
+  #bossbar .lbl { font-size:11px; letter-spacing:.22em; color:#ff9d9d; text-shadow:0 1px 4px #000; margin-bottom:4px; }
+  #bossfill { background:linear-gradient(90deg,#8e1220,#ff3550); }
+  #objective { position:fixed; top:112px; left:50%; transform:translateX(-50%); max-width:92vw; text-align:center;
+               font-size:14px; color:#eaf7ff; background:rgba(6,12,20,.62); border:1px solid rgba(120,200,240,.28);
+               padding:7px 16px; border-radius:999px; text-shadow:0 1px 2px #000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hint { position:fixed; left:50%; transform:translateX(-50%); bottom:168px; max-width:92vw; text-align:center;
+          font-size:14px; color:#ffe9b0; background:rgba(20,16,4,.66); border:1px solid rgba(255,210,110,.35);
+          padding:8px 18px; border-radius:10px; opacity:0; transition:opacity .35s; pointer-events:none; }
+  #banner { position:fixed; top:34%; left:50%; transform:translate(-50%,-50%); text-align:center; opacity:0; transition:opacity .4s; pointer-events:none; }
+  #banner .big { font-size:clamp(26px,6vw,46px); font-weight:800; letter-spacing:.28em; color:#eaf7ff; text-shadow:0 0 22px rgba(80,200,255,.65), 0 2px 6px #000; }
+  #banner .sub { margin-top:6px; font-size:clamp(12px,2.6vw,16px); letter-spacing:.12em; color:#bfe6f7; text-shadow:0 1px 4px #000; }
+  #dmgflash { position:fixed; inset:0; background:radial-gradient(ellipse at center, transparent 55%, rgba(255,30,40,.45) 100%); opacity:0; pointer-events:none; z-index:9; transition:opacity .1s; }
+
+  /* ---------- Controles touch ---------- */
+  #touch { position:fixed; inset:0; z-index:20; pointer-events:none; display:none; }
+  #joy { position:absolute; left:20px; bottom:24px; width:124px; height:124px; border-radius:50%;
+         background:rgba(16,26,38,.42); border:1.5px solid rgba(150,210,240,.4); pointer-events:auto; }
+  #knob { position:absolute; left:50%; top:50%; width:54px; height:54px; border-radius:50%;
+          background:rgba(120,200,240,.35); border:1.5px solid rgba(180,230,255,.6); transform:translate(-50%,-50%); }
+  .tbtn { position:absolute; border-radius:50%; pointer-events:auto; color:#eaf7ff; font-weight:700;
+          display:flex; align-items:center; justify-content:center; text-align:center;
+          background:rgba(16,26,38,.5); border:1.5px solid rgba(150,210,240,.45); user-select:none; }
+  .tbtn:active, .tbtn.on { background:rgba(90,180,230,.45); }
+  #btnAtk { right:20px; bottom:104px; width:82px; height:82px; font-size:15px; border-color:rgba(110,240,255,.7); }
+  #btnDef { right:118px; bottom:30px; width:66px; height:66px; font-size:12px; }
+  #btnDodge { right:26px; bottom:206px; width:58px; height:58px; font-size:10px; }
+
+  /* ---------- Telas ---------- */
+  .screen { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+            background:radial-gradient(ellipse at center, rgba(6,14,24,.82), rgba(2,4,8,.95)); padding:20px; }
+  .panel { max-width:560px; width:100%; text-align:center; background:rgba(8,15,25,.88); border:1px solid rgba(110,200,245,.35);
+           border-radius:16px; padding:30px 28px; box-shadow:0 18px 60px rgba(0,0,0,.6); }
+  .panel h1 { font-size:clamp(30px,7vw,46px); letter-spacing:.3em; color:#aee9ff; text-shadow:0 0 26px rgba(80,200,255,.55); margin-bottom:2px; }
+  .panel h2 { font-size:clamp(14px,3.4vw,18px); font-weight:600; letter-spacing:.14em; color:#7fb8cc; margin-bottom:16px; }
+  .panel p { font-size:15px; line-height:1.55; color:#d7e9f2; margin-bottom:12px; }
+  .panel .obj { color:#ffe9b0; font-size:14px; }
+  .panel .ctrls { font-size:12.5px; color:#93b7c6; line-height:1.7; margin:14px 0 20px; }
+  .bigbtn { pointer-events:auto; cursor:pointer; background:linear-gradient(180deg,#1d7ea6,#145a7a); color:#fff; border:1px solid #6fd6ff;
+            font-size:16px; font-weight:700; letter-spacing:.12em; padding:13px 34px; border-radius:999px; box-shadow:0 6px 22px rgba(40,160,220,.35); }
+  .bigbtn:hover { filter:brightness(1.15); }
+  .hidden { display:none !important; }
+  #loading { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:#04060a; font-size:15px; letter-spacing:.2em; color:#8fd4ee; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="hpwrap"><div class="lbl">KAEL VAREN</div><div class="bar"><div id="hpfill"></div></div></div>
+  <div id="wave">ONDA 0/3</div>
+  <div id="bossbar"><div class="lbl">BRANNOCK, O FERRÃO</div><div class="bar"><div id="bossfill"></div></div></div>
+  <div id="objective">Atravesse o hangar e reative o farol.</div>
+  <div id="hint"></div>
+  <div id="banner"><div class="big"></div><div class="sub"></div></div>
+</div>
+<div id="dmgflash"></div>
+<a id="wa" href="https://wa.me/5512996262600" target="_blank" rel="noopener">WhatsApp da Luduran</a>
+
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <div class="tbtn" id="btnAtk">ATACAR</div>
+  <div class="tbtn" id="btnDef">DEFENDER</div>
+  <div class="tbtn" id="btnDodge">ESQUIVA</div>
+</div>
+
+<div class="screen" id="startScreen">
+  <div class="panel">
+    <h1>OS FARÓIS DO VÉU</h1>
+    <h2>CAPÍTULO 1 — O DESPERTAR NO FAROL SETE</h2>
+    <p>Kael Varen, último guardião da Ordem do Véu, acorda da criogenia na estação Farol Sete, abandonada e saqueada há quarenta anos. Os Catadores do Vazio invadiram o hangar atrás de tecnologia para vender, sem saber que a Casca do Núcleo Aurora dorme nesta estação.</p>
+    <p class="obj">Objetivo: atravesse o hangar, vença os Catadores do Vazio e o líder deles, Brannock, proteja a Casca e reative o farol do Farol Sete.</p>
+    <p class="ctrls">Computador: WASD anda, mouse gira a câmera, clique ou J ataca, segurar K ou botão direito defende, Espaço esquiva.<br>Celular: joystick anda, botões atacam, defendem e esquivam, arrastar o lado direito gira a câmera.</p>
+    <button class="bigbtn" id="btnStart">DESPERTAR</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="endScreen">
+  <div class="panel">
+    <h1 id="endTitle">FAROL REACESO</h1>
+    <h2 id="endSub">CAPÍTULO 1 COMPLETO</h2>
+    <p id="endText">O farol do Farol Sete volta a brilhar: é o primeiro farol aceso em quarenta anos. Mas o sinal acorda quem não devia. A Legião do Eclipse capta a transmissão e agora sabe onde a Casca do Núcleo Aurora está. Kael foge numa cápsula de escape danificada, e a cápsula cai em direção a Vesskar, rumo a Porto Fendido. No Capítulo 2, a queda continua.</p>
+    <button class="bigbtn" id="btnRetry">JOGAR DE NOVO</button>
+  </div>
+</div>
+
+<div id="loading">CARREGANDO O FAROL SETE…</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script>
+(function(){
+'use strict';
+var params = new URLSearchParams(location.search);
+var TESTE = params.get('teste') || '';
+window.__errors = [];
+window.onerror = function(m){ window.__errors.push(String(m)); };
+
+/* ============================ BASE ============================ */
+var canvas = document.getElementById('c');
+var renderer = new THREE.WebGLRenderer({ canvas:canvas, antialias:true, preserveDrawingBuffer:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04060a);
+scene.fog = new THREE.FogExp2(0x05070d, 0.020);
+
+var camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 200);
+
+window.addEventListener('resize', function(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ============================ LUZES ============================ */
+scene.add(new THREE.HemisphereLight(0x39506b, 0x0a0c10, 0.55));
+scene.add(new THREE.AmbientLight(0x223044, 0.5));
+var keySpot = new THREE.SpotLight(0xbfd9ff, 1.15, 70, Math.PI/3.2, 0.45, 1.2);
+keySpot.position.set(0, 9.6, 6);
+keySpot.castShadow = true;
+keySpot.shadow.mapSize.set(1024,1024);
+keySpot.shadow.bias = -0.0004;
+scene.add(keySpot); scene.add(keySpot.target);
+var fillA = new THREE.PointLight(0x3d6f9e, 0.85, 34); fillA.position.set(-16, 6.5, -6); scene.add(fillA);
+var fillB = new THREE.PointLight(0x9e4a3d, 0.55, 30); fillB.position.set(18, 6.0, 6); scene.add(fillB);
+
+/* ============================ TEXTURAS / CENÁRIO ============================ */
+var texLoader = new THREE.TextureLoader();
+function ptex(path, rx, ry, srgb){
+  var t = texLoader.load(path);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+  if (srgb) t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  return t;
+}
+var HANGAR = { x: 29, z: 11.5, h: 10 };
+var floorMat = new THREE.MeshStandardMaterial({
+  map: ptex('texturas/metal_plate_diff_1k.jpg', 10, 4, true),
+  normalMap: ptex('texturas/metal_plate_nor_gl_1k.jpg', 10, 4, false),
+  roughnessMap: ptex('texturas/metal_plate_rough_1k.jpg', 10, 4, false),
+  roughness: 1.0, metalness: 0.55, color: 0x8d99a6
+});
+var floor = new THREE.Mesh(new THREE.PlaneGeometry(HANGAR.x*2+14, HANGAR.z*2+10), floorMat);
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+
+var wallMat = new THREE.MeshStandardMaterial({
+  map: ptex('texturas/rusty_metal_04_diff_1k.jpg', 8, 2, true),
+  normalMap: ptex('texturas/rusty_metal_04_nor_gl_1k.jpg', 8, 2, false),
+  roughnessMap: ptex('texturas/rusty_metal_04_rough_1k.jpg', 8, 2, false),
+  roughness: 1.0, metalness: 0.35, color: 0x707a84
+});
+function wall(w, h, d, x, y, z){
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+  m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = false; scene.add(m); return m;
+}
+wall(HANGAR.x*2+2, HANGAR.h, 0.6, 0, HANGAR.h/2, -HANGAR.z-0.3);
+wall(HANGAR.x*2+2, HANGAR.h, 0.6, 0, HANGAR.h/2,  HANGAR.z+0.3);
+wall(0.6, HANGAR.h, HANGAR.z*2+2, -HANGAR.x-0.3, HANGAR.h/2, 0);
+wall(0.6, HANGAR.h, HANGAR.z*2+2,  HANGAR.x+0.3, HANGAR.h/2, 0);
+wall(HANGAR.x*2+2, 0.6, HANGAR.z*2+2, 0, HANGAR.h+0.3, 0); // teto
+// vigas e pilares
+var beamMat = new THREE.MeshStandardMaterial({ color:0x2c343d, roughness:0.8, metalness:0.6 });
+for (var bx=-24; bx<=24; bx+=8){
+  var beam = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, HANGAR.z*2), beamMat);
+  beam.position.set(bx, HANGAR.h-0.4, 0); scene.add(beam);
+  [-1,1].forEach(function(s){
+    var pil = new THREE.Mesh(new THREE.BoxGeometry(0.7, HANGAR.h, 0.7), beamMat);
+    pil.position.set(bx, HANGAR.h/2, s*(HANGAR.z-0.6)); pil.castShadow = true; scene.add(pil);
+    var lamp = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.3),
+      new THREE.MeshBasicMaterial({ color:0xbfe4ff }));
+    lamp.position.set(bx, HANGAR.h-0.72, s*(HANGAR.z-2.2)); scene.add(lamp);
+  });
+}
+// caixotes e barris (cobertura)
+var crateMat = new THREE.MeshStandardMaterial({
+  map: ptex('texturas/rusty_metal_04_diff_1k.jpg', 1, 1, true), roughness:0.9, metalness:0.3, color:0x9aa2a8 });
+var obstacles = [];
+function crate(x, z, s, ry){
+  var m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
+  m.position.set(x, s/2, z); m.rotation.y = ry||0; m.castShadow = true; m.receiveShadow = true;
+  scene.add(m); obstacles.push({ x:x, z:z, r:s*0.72 }); return m;
+}
+crate(-14, -6.5, 2.2, 0.4); crate(-14.4, -4.1, 1.5, 0.1); crate(-6, 6.8, 2.4, 0.9);
+crate(2, -7, 2.0, 0.3); crate(4.2, -6.4, 1.4, 0.7); crate(10, 6.6, 2.6, 0.2);
+crate(16, -6.8, 2.2, 0.5); crate(-20, 5.5, 1.8, 0.8); crate(21, 4.5, 1.6, 0.15);
+var barrelMat = new THREE.MeshStandardMaterial({ color:0x4a3a28, roughness:0.75, metalness:0.5 });
+[[-9,-7.6],[7,7.4],[13,-3.5],[-18,7.6]].forEach(function(p){
+  var b = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.5, 14), barrelMat);
+  b.position.set(p[0], 0.75, p[1]); b.castShadow = true; scene.add(b);
+  obstacles.push({ x:p[0], z:p[1], r:0.85 });
+});
+// poeira no ar
+(function(){
+  var n = 260, pos = new Float32Array(n*3);
+  for (var i=0;i<n;i++){ pos[i*3]=(Math.random()*2-1)*27; pos[i*3+1]=Math.random()*8+0.4; pos[i*3+2]=(Math.random()*2-1)*10.5; }
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  var m = new THREE.PointsMaterial({ color:0x9fc6dd, size:0.055, transparent:true, opacity:0.5 });
+  scene.add(new THREE.Points(g, m));
+})();
+
+/* ============================ FAROL ============================ */
+var beacon = new THREE.Group();
+var beaconBase = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, 0.7, 20),
+  new THREE.MeshStandardMaterial({ color:0x39434e, roughness:0.6, metalness:0.7 }));
+beaconBase.position.y = 0.35; beaconBase.castShadow = true; beacon.add(beaconBase);
+var beaconCoreMat = new THREE.MeshBasicMaterial({ color:0x1d4b5c });
+var beaconCore = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 3.4, 12), beaconCoreMat);
+beaconCore.position.y = 2.4; beacon.add(beaconCore);
+var beaconLight = new THREE.PointLight(0x37c8e8, 0.7, 16); beaconLight.position.y = 2.6; beacon.add(beaconLight);
+var beaconBeamMat = new THREE.MeshBasicMaterial({ color:0x54e0ff, transparent:true, opacity:0.0,
+  blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide });
+var beaconBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.15, 26, 16, 1, true), beaconBeamMat);
+beaconBeam.position.y = 15; beacon.add(beaconBeam);
+beacon.position.set(25.5, 0, 0); scene.add(beacon);
+var beaconActive = false;
+
+/* ============================ PERSONAGENS ============================ */
+var loader = new THREE.GLTFLoader();
+function makeBlade(color, len){
+  var g = new THREE.Group();
+  var grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.24, 8),
+    new THREE.MeshStandardMaterial({ color:0x1c1f24, roughness:0.5, metalness:0.8 }));
+  grip.position.y = 0.02; g.add(grip);
+  var bladeMat = new THREE.MeshBasicMaterial({ color:color, transparent:true, opacity:0.92,
+    blending:THREE.AdditiveBlending, depthWrite:false });
+  var blade = new THREE.Mesh(new THREE.BoxGeometry(0.028, len, 0.075), bladeMat);
+  blade.position.y = 0.14 + len/2; g.add(blade);
+  var glow = new THREE.Mesh(new THREE.BoxGeometry(0.11, len, 0.16),
+    new THREE.MeshBasicMaterial({ color:color, transparent:true, opacity:0.16,
+      blending:THREE.AdditiveBlending, depthWrite:false }));
+  glow.position.y = blade.position.y; g.add(glow);
+  g.userData.bladeMat = bladeMat;
+  return g;
+}
+function findBone(root, name){
+  var want = name.replace(/[^a-z0-9]/gi, '').toLowerCase(), found = null;
+  root.traverse(function(o){
+    if (o.isBone && o.name.replace(/[^a-z0-9]/gi, '').toLowerCase() === want) found = o;
+  });
+  return found;
+}
+var Q = new THREE.Quaternion(), E = new THREE.Euler();
+function poseOffset(bone, x, y, z){
+  if (!bone) return;
+  E.set(x, y, z); Q.setFromEuler(E);
+  bone.quaternion.multiply(Q);
+}
+
+function loadCharacter(url, opts){
+  return new Promise(function(resolve){
+    loader.load(url, function(gltf){
+      var model = gltf.scene;
+      model.traverse(function(o){
+        if (o.isMesh){ o.castShadow = true; o.frustumCulled = false;
+          if (o.material && 'roughness' in o.material && o.material.roughnessMap) o.material.roughness = 1.0;
+        }
+      });
+      var mixer = new THREE.AnimationMixer(model);
+      var actions = {};
+      gltf.animations.forEach(function(clip){
+        actions[clip.name] = mixer.clipAction(clip);
+      });
+      var bones = {
+        upR: findBone(model, 'Bip01 R UpperArm'),
+        foR: findBone(model, 'Bip01 R Forearm'),
+        handR: findBone(model, 'Bip01 R Hand'),
+        upL: findBone(model, 'Bip01 L UpperArm'),
+        foL: findBone(model, 'Bip01 L Forearm')
+      };
+      var blade = makeBlade(opts.bladeColor, opts.bladeLen || 1.0);
+      // lamina ao longo do antebraco: gira para apontar a partir da mao
+      blade.rotation.x = Math.PI/2 + 0.35;
+      blade.position.set(0, 0.05, 0.02);
+      if (bones.handR) bones.handR.add(blade);
+      var light = null;
+      if (opts.light){
+        light = new THREE.PointLight(opts.bladeColor, 1.1, 7);
+        model.add(light); light.position.set(0.4, 1.5, 0.3);
+      }
+      model.scale.setScalar(opts.scale || 1);
+      scene.add(model);
+      resolve({ model:model, mixer:mixer, actions:actions, bones:bones, blade:blade,
+                cur:null, light:light });
+    }, undefined, function(err){ window.__errors.push('GLB '+url+': '+err.message); resolve(null); });
+  });
+}
+function playAnim(ch, name, fade){
+  if (!ch.actions[name] || ch.cur === name) return;
+  var prev = ch.cur ? ch.actions[ch.cur] : null;
+  var next = ch.actions[name];
+  next.reset(); next.setLoop(THREE.LoopRepeat); next.enabled = true; next.play();
+  if (prev) prev.crossFadeTo(next, fade||0.18, false);
+  ch.cur = name;
+}
+
+/* ============================ ESTADO DO JOGO ============================ */
+var G = { state:'loading', wave:0, started:false, over:false, time:0 };
+var player = null, enemies = [];
+var hero = { hp:100, maxhp:100, pos:new THREE.Vector3(-24, 0, 0), yaw:Math.PI/2,
+             speed:0, atkT:-1, atkCombo:0, block:false, dodgeT:-1, hurtT:0, dead:false };
+var BOSS = null;
+
+function spawnCharacter(kind, x, z){
+  var cfg = kind === 'hero'
+    ? { url:'assets/guardiao.glb', bladeColor:0x63e6ff, bladeLen:1.05, light:true, scale:1.0 }
+    : kind === 'boss'
+    ? { url:'assets/chefe.glb', bladeColor:0xff2b45, bladeLen:1.2, light:true, scale:1.17 }
+    : { url:'assets/saqueador.glb', bladeColor:0xff8a3c, bladeLen:0.95, light:false, scale:0.97 + Math.random()*0.05 };
+  return loadCharacter(cfg.url, cfg).then(function(ch){
+    if (!ch) return null;
+    ch.model.position.set(x, 0, z);
+    playAnim(ch, 'idle', 0);
+    return ch;
+  });
+}
+
+/* ============================ ENTRADAS ============================ */
+var keys = {};
+window.addEventListener('keydown', function(e){ keys[e.code] = true; if (e.code==='Space') e.preventDefault(); });
+window.addEventListener('keyup', function(e){ keys[e.code] = false; });
+var camYaw = -Math.PI/2, camPitch = 0.34;
+var mouseAtk = false, mouseBlock = false;
+canvas.addEventListener('mousedown', function(e){
+  if (e.button === 0) mouseAtk = true;
+  if (e.button === 2) mouseBlock = true;
+});
+window.addEventListener('mouseup', function(e){
+  if (e.button === 0) mouseAtk = false;
+  if (e.button === 2) mouseBlock = false;
+});
+canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+document.addEventListener('mousemove', function(e){
+  if (document.pointerLockElement === canvas){
+    camYaw -= e.movementX * 0.0026;
+    camPitch += e.movementY * 0.0022;
+    camPitch = Math.max(0.06, Math.min(1.05, camPitch));
+  }
+});
+canvas.addEventListener('click', function(){
+  if (G.started && !isTouch && document.pointerLockElement !== canvas)
+    canvas.requestPointerLock && canvas.requestPointerLock();
+});
+var isTouch = ('ontouchstart' in window) || params.get('touch') === '1';
+if (isTouch) document.getElementById('touch').style.display = 'block';
+var joyVec = { x:0, y:0 }, touchAtk = false, touchBlock = false, touchDodge = false;
+(function(){
+  var joy = document.getElementById('joy'), knob = document.getElementById('knob');
+  var jid = null;
+  function joyMove(t){
+    var r = joy.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+    var dx = t.clientX - cx, dy = t.clientY - cy, d = Math.hypot(dx, dy), max = r.width/2 - 8;
+    if (d > max){ dx *= max/d; dy *= max/d; }
+    knob.style.transform = 'translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px))';
+    joyVec.x = dx/max; joyVec.y = dy/max;
+  }
+  joy.addEventListener('touchstart', function(e){ jid = e.changedTouches[0].identifier; joyMove(e.changedTouches[0]); e.preventDefault(); }, {passive:false});
+  window.addEventListener('touchmove', function(e){
+    for (var i=0;i<e.changedTouches.length;i++){ var t = e.changedTouches[i];
+      if (t.identifier === jid) joyMove(t);
+      if (t.identifier === camTouchId){ camYaw -= (t.clientX - camLast.x)*0.005; camPitch += (t.clientY - camLast.y)*0.004;
+        camPitch = Math.max(0.06, Math.min(1.05, camPitch)); camLast = {x:t.clientX, y:t.clientY}; }
+    }
+  }, {passive:false});
+  window.addEventListener('touchend', function(e){
+    for (var i=0;i<e.changedTouches.length;i++){ var t = e.changedTouches[i];
+      if (t.identifier === jid){ jid = null; joyVec.x = 0; joyVec.y = 0; knob.style.transform = 'translate(-50%,-50%)'; }
+      if (t.identifier === camTouchId) camTouchId = null;
+    }
+  });
+  var camTouchId = null, camLast = {x:0, y:0};
+  canvas.addEventListener('touchstart', function(e){
+    var t = e.changedTouches[0]; camTouchId = t.identifier; camLast = {x:t.clientX, y:t.clientY};
+  }, {passive:true});
+  function bindBtn(id, set){
+    var el = document.getElementById(id);
+    el.addEventListener('touchstart', function(e){ set(true); el.classList.add('on'); e.preventDefault(); }, {passive:false});
+    el.addEventListener('touchend', function(e){ set(false); el.classList.remove('on'); e.preventDefault(); }, {passive:false});
+  }
+  bindBtn('btnAtk', function(v){ touchAtk = v; });
+  bindBtn('btnDef', function(v){ touchBlock = v; });
+  bindBtn('btnDodge', function(v){ touchDodge = v; });
+})();
+
+/* ============================ HUD / TEXTO ============================ */
+var el = function(id){ return document.getElementById(id); };
+function setObjective(t){ el('objective').textContent = t; }
+var hintTimer = null;
+function showHint(t, ms){
+  var h = el('hint'); h.textContent = t; h.style.opacity = 1;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(function(){ h.style.opacity = 0; }, ms || 4200);
+}
+function showBanner(big, sub, ms){
+  var b = el('banner'); b.querySelector('.big').textContent = big;
+  b.querySelector('.sub').textContent = sub || ''; b.style.opacity = 1;
+  setTimeout(function(){ b.style.opacity = 0; }, ms || 2100);
+}
+function refreshHUD(){
+  el('hpfill').style.width = Math.max(0, hero.hp/hero.maxhp*100) + '%';
+  el('wave').textContent = BOSS && !BOSS.dead ? 'O FERRÃO' :
+    (G.wave > 0 ? 'ONDA ' + Math.min(G.wave,3) + '/3' : 'O HANGAR');
+  if (BOSS){ el('bossfill').style.width = Math.max(0, BOSS.hp/BOSS.maxhp*100) + '%'; }
+}
+var hintFlags = {};
+function hintOnce(key, t, ms){ if (hintFlags[key]) return; hintFlags[key] = true; showHint(t, ms); }
+
+/* ============================ COMBATE ============================ */
+function clampToHangar(p, r){
+  p.x = Math.max(-HANGAR.x + r, Math.min(HANGAR.x - r, p.x));
+  p.z = Math.max(-HANGAR.z + r, Math.min(HANGAR.z - r, p.z));
+  for (var i=0;i<obstacles.length;i++){
+    var o = obstacles[i], dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz);
+    if (d < o.r + r && d > 0.001){ p.x = o.x + dx/d*(o.r + r); p.z = o.z + dz/d*(o.r + r); }
+  }
+}
+function startAttack(ent){
+  if (ent.atkT >= 0 || ent.dead) return;
+  ent.atkT = 0; ent.atkHitDone = false;
+  ent.atkCombo = ((ent.atkCombo || 0) + 1) % 3;
+}
+function swingPose(ch, t, side){
+  // t: 0..1 do golpe; side: +1 heroi / inimigo (espelha leve)
+  var b = ch.bones, ph;
+  if (t < 0.32){ ph = t/0.32; // ergue a lamina para tras
+    poseOffset(b.upR, -2.45*ph, 0, -0.7*ph);
+    poseOffset(b.foR, -0.6*ph, 0, 0);
+  } else if (t < 0.58){ ph = (t-0.32)/0.26; // golpe descendo
+    var a = -2.45 + 4.3*ph;
+    poseOffset(b.upR, a, 0, -0.7 + 0.95*ph);
+    poseOffset(b.foR, -0.6 + 0.65*ph, 0, 0);
+  } else { ph = (t-0.58)/0.42; // recolhe
+    poseOffset(b.upR, 1.85*(1-ph), 0, 0.25*(1-ph));
+    poseOffset(b.foR, 0.05*(1-ph), 0, 0);
+  }
+}
+function blockPose(ch){
+  poseOffset(ch.bones.upR, -1.15, 0, -0.9);
+  poseOffset(ch.bones.foR, -0.9, 0, 0.5);
+  poseOffset(ch.bones.upL, -0.7, 0, 0.65);
+}
+function hurtFlash(ent){
+  ent.model.traverse(function(o){
+    if (o.isMesh && o.material && o.material.emissive){
+      o.material = o.material; // mantem material; flash via luz abaixo
+    }
+  });
+  if (ent.ch.light) { ent.ch.light.intensity = 3.2; setTimeout(function(){ if(ent.ch.light) ent.ch.light.intensity = 1.1; }, 90); }
+}
+function damagePlayer(amount, fromPos){
+  if (hero.dead || hero.dodgeT >= 0) return;
+  var blocked = hero.block;
+  var dmg = blocked ? Math.max(1, Math.round(amount*0.2)) : amount;
+  hero.hp -= dmg; hero.hurtT = 0.25;
+  if (!blocked){
+    var dx = hero.pos.x - fromPos.x, dz = hero.pos.z - fromPos.z, d = Math.hypot(dx, dz) || 1;
+    hero.pos.x += dx/d*0.55; hero.pos.z += dz/d*0.55; clampToHangar(hero.pos, 0.55);
+    el('dmgflash').style.opacity = 1;
+    setTimeout(function(){ el('dmgflash').style.opacity = 0; }, 130);
+  } else {
+    hintOnce('blockok', 'Bloqueio firme. A lâmina segura quase todo o impacto.', 2600);
+  }
+  if (hero.hp <= 0){ hero.hp = 0; hero.dead = true; endGame(false); }
+  refreshHUD();
+}
+function damageEnemy(ent, amount){
+  if (ent.dead) return;
+  ent.hp -= amount; ent.hurtT = 0.3; hurtFlash(ent);
+  var dx = ent.pos.x - hero.pos.x, dz = ent.pos.z - hero.pos.z, d = Math.hypot(dx, dz) || 1;
+  ent.pos.x += dx/d*0.4; ent.pos.z += dz/d*0.4; clampToHangar(ent.pos, 0.55);
+  if (ent.hp <= 0){
+    ent.dead = true; ent.deathT = 0;
+    if (ent === BOSS) onBossDown();
+  }
+  refreshHUD();
+}
+
+/* ============================ ONDAS ============================ */
+var WAVES = [2, 3, 3];
+function spawnWave(n){
+  G.wave = n;
+  var count = WAVES[n-1];
+  showBanner('ONDA ' + n, n === 3 ? 'A última leva antes do Ferrão' : 'Catadores do Vazio no hangar', 1900);
+  setObjective('Derrote os Catadores do Vazio da onda ' + n + ' de 3.');
+  for (var i=0;i<count;i++){
+    (function(i){
+      var x = 6 + i*5 + Math.random()*3, z = (i%2 ? -1 : 1) * (3.5 + Math.random()*3.5);
+      if (TESTE === 'combate'){ x = -19 + i*2.5; z = (i%2 ? -2 : 2); }
+      spawnCharacter('raider', x, z).then(function(ch){
+        if (!ch) return;
+        var ent = { ch:ch, model:ch.model, pos:ch.model.position, hp:42, maxhp:42,
+                    yaw:Math.PI, atkT:-1, atkCombo:0, block:false, hurtT:0, dead:false,
+                    cool: 0.8 + Math.random()*0.7, speed: 2.5 + Math.random()*0.5, dmg: 8, boss:false };
+        enemies.push(ent);
+      });
+    })(i);
+  }
+  refreshHUD();
+}
+function spawnBoss(){
+  showBanner('BRANNOCK', 'O Ferrão, líder dos Catadores do Vazio', 2300);
+  setObjective('Derrote Brannock, o Ferrão, para libertar o farol.');
+  spawnCharacter('boss', 20, 0).then(function(ch){
+    if (!ch) return;
+    BOSS = { ch:ch, model:ch.model, pos:ch.model.position, hp:170, maxhp:170,
+             yaw:-Math.PI/2, atkT:-1, atkCombo:0, block:false, hurtT:0, dead:false,
+             cool: 1.2, speed: 2.9, dmg: 14, boss:true };
+    enemies.push(BOSS);
+    el('bossbar').style.display = 'block';
+    refreshHUD();
+  });
+}
+function onBossDown(){
+  el('bossbar').style.display = 'none';
+  beaconActive = true;
+  beaconCoreMat.color.setHex(0x63e6ff);
+  beaconBeamMat.opacity = 0.30; beaconLight.intensity = 2.4; beaconLight.distance = 26;
+  showBanner('FAROL LIVRE', 'Alcance o farol no fim do hangar', 2400);
+  setObjective('O farol está livre. Alcance o farol e reative o Farol Sete.');
+  hintOnce('beacon', 'Siga a luz azul no fim do hangar e entre no círculo do farol.', 4600);
+}
+function checkWaveEnd(){
+  if (G.state !== 'playing' || G.over) return;
+  var alive = enemies.some(function(e){ return !e.dead; });
+  var spawning = enemies.length === 0 && G.wave === 0;
+  if (alive || spawning) return;
+  if (enemies.length && enemies.every(function(e){ return e.dead; })){
+    enemies = enemies.filter(function(e){ return e.deathT < 1.4; });
+    if (enemies.length) return;
+    if (BOSS && BOSS.dead){ return; } // farol ja ativo
+    if (G.wave < 3){ G.wavePause = 1.4; G.state = 'pause'; }
+    else if (!BOSS){ spawnBoss(); }
+  }
+}
+
+/* ============================ FIM DE JOGO ============================ */
+function endGame(won){
+  if (G.over) return;
+  G.over = true; G.state = won ? 'won' : 'lost';
+  if (document.exitPointerLock) document.exitPointerLock();
+  var s = el('endScreen');
+  if (won){
+    el('endTitle').textContent = 'FAROL REACESO';
+    el('endSub').textContent = 'CAPÍTULO 1 COMPLETO';
+    el('endText').textContent = 'O farol do Farol Sete volta a brilhar: é o primeiro farol aceso em quarenta anos. Mas o sinal acorda quem não devia. A Legião do Eclipse capta a transmissão e agora sabe onde a Casca do Núcleo Aurora está. Kael foge numa cápsula de escape danificada, e a cápsula cai em direção a Vesskar, rumo a Porto Fendido. No Capítulo 2, a queda continua.';
+  } else {
+    el('endTitle').textContent = 'A LÂMINA CAI';
+    el('endSub').textContent = 'KAEL FOI DERROTADO';
+    el('endText').textContent = 'Os Catadores do Vazio arrastam o guardião para a escuridão do Farol Sete. Mas um guardião do Véu sempre desperta de novo. Tente outra vez.';
+  }
+  s.classList.remove('hidden');
+}
+
+/* ============================ INÍCIO ============================ */
+function startGame(){
+  if (G.started) return;
+  G.started = true; G.state = 'playing';
+  el('startScreen').classList.add('hidden');
+  showBanner('CAPÍTULO 1', 'O Despertar no Farol Sete', 2200);
+  setObjective('Atravesse o hangar e alcance o farol. Vença quem ficar no caminho.');
+  showHint('Ande com WASD ou com o joystick. Os Catadores do Vazio guardam o caminho até o farol.', 5200);
+  setTimeout(function(){ if (G.state === 'playing' && G.wave === 0) spawnWave(1); }, 1400);
+}
+el('btnStart').addEventListener('click', startGame);
+el('btnRetry').addEventListener('click', function(){ location.reload(); });
+
+/* ============================ LOOP ============================ */
+var clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  var dt = Math.min(clock.getDelta(), 0.05);
+  G.time += dt;
+  if (player){
+    updatePlayer(dt);
+    updateEnemies(dt);
+    updateCamera(dt);
+    if (G.state === 'pause'){
+      G.wavePause -= dt;
+      if (G.wavePause <= 0){ G.state = 'playing'; spawnWave(G.wave + 1); }
+    }
+    checkWaveEnd();
+    // farol
+    if (beaconActive && !G.over){
+      beaconBeamMat.opacity = 0.26 + Math.sin(G.time*2.4)*0.07;
+      beaconLight.intensity = 2.2 + Math.sin(G.time*3.1)*0.5;
+      var d = Math.hypot(hero.pos.x - 25.5, hero.pos.z - 0);
+      if (d < 2.3) endGame(true);
+    }
+    // mira da luz principal acompanha o heroi
+    keySpot.position.x = hero.pos.x + 2; keySpot.position.z = hero.pos.z + 6;
+    keySpot.target.position.copy(hero.pos);
+  }
+  renderer.render(scene, camera);
+}
+
+function updatePlayer(dt){
+  var ch = player;
+  // entrada
+  var mx = 0, mz = 0;
+  if (keys['KeyW']) mz -= 1; if (keys['KeyS']) mz += 1;
+  if (keys['KeyA']) mx -= 1; if (keys['KeyD']) mx += 1;
+  if (isTouch){ mx += joyVec.x; mz += joyVec.y; }
+  var len = Math.hypot(mx, mz); if (len > 1){ mx/=len; mz/=len; }
+  var wantAtk = mouseAtk || touchAtk || keys['KeyJ'];
+  var wantBlock = mouseBlock || touchBlock || keys['KeyK'];
+  var wantDodge = keys['Space'] || touchDodge;
+  hero.block = !!wantBlock && hero.atkT < 0 && hero.dodgeT < 0 && !hero.dead;
+  // esquiva
+  if (wantDodge && hero.dodgeT < 0 && !hero.dead){ hero.dodgeT = 0; hero.dodgeDir = null; }
+  if (hero.dodgeT >= 0){
+    hero.dodgeT += dt;
+    var dd = hero.dodgeDir;
+    if (!dd){ var a = hero.yaw; dd = hero.dodgeDir = { x:Math.sin(a), z:Math.cos(a) }; }
+    hero.pos.x += dd.x * 11 * dt; hero.pos.z += dd.z * 11 * dt;
+    clampToHangar(hero.pos, 0.55);
+    if (hero.dodgeT > 0.26) hero.dodgeT = -1;
+  }
+  // movimento
+  var moving = len > 0.12 && !hero.dead;
+  var spd = hero.block ? 1.7 : 4.3;
+  if (moving && hero.dodgeT < 0){
+    var sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+    var wx = (mx*cos - mz*sin), wz = (mx*sin + mz*cos);
+    // camera olha para -sin/-cos; frente = afastar da camera
+    var fx = -sin, fz = -cos;
+    var rx = cos, rz = -sin;
+    var vx = fx*(-mz) + rx*mx, vz = fz*(-mz) + rz*mx;
+    var vl = Math.hypot(vx, vz) || 1; vx/=vl; vz/=vl;
+    hero.pos.x += vx * spd * dt; hero.pos.z += vz * spd * dt;
+    clampToHangar(hero.pos, 0.55);
+    var targetYaw = Math.atan2(vx, vz);
+    var dy = targetYaw - hero.yaw;
+    while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
+    hero.yaw += dy * Math.min(1, dt*12);
+  }
+  hero.speed = moving && hero.dodgeT < 0 ? (hero.block ? 1 : 2) : 0;
+  // ataque
+  if (wantAtk && !hero.block && !hero.dead){ startAttack(hero); mouseAtk = false; touchAtk = false; }
+  if (hero.atkT >= 0){
+    hero.atkT += dt;
+    var dur = 0.38, t = hero.atkT/dur;
+    if (!hero.atkHitDone && t > 0.34 && t < 0.62){
+      hero.atkHitDone = true;
+      enemies.forEach(function(ent){
+        if (ent.dead) return;
+        var dx = ent.pos.x - hero.pos.x, dz = ent.pos.z - hero.pos.z;
+        var d = Math.hypot(dx, dz);
+        var ang = Math.atan2(dx, dz), da = Math.abs(((ang - hero.yaw + Math.PI*3) % (Math.PI*2)) - Math.PI);
+        if (d < 2.35 && da < 1.25) damageEnemy(ent, 15);
+      });
+    }
+    if (t >= 1) hero.atkT = -1;
+  }
+  if (hero.hurtT > 0) hero.hurtT -= dt;
+  // animacao + pose
+  ch.model.position.copy(hero.pos);
+  ch.model.rotation.y = hero.yaw;
+  playAnim(ch, hero.dead ? 'idle' : hero.speed === 2 ? 'run' : hero.speed === 1 ? 'walk' : 'idle', 0.15);
+  ch.mixer.update(dt);
+  if (hero.atkT >= 0) swingPose(ch, Math.min(1, hero.atkT/0.38), 1);
+  else if (hero.block) blockPose(ch);
+  // dicas de contexto
+  var near = enemies.find(function(e){ return !e.dead && e.pos.distanceTo(hero.pos) < 5; });
+  if (near) hintOnce('atk', 'Clique com o mouse, aperte J ou toque em ATACAR para golpear com a lâmina de fulgor.', 4200);
+}
+
+function updateEnemies(dt){
+  enemies.forEach(function(ent){
+    var ch = ent.ch;
+    if (ent.dead){
+      ent.deathT += dt;
+      ch.mixer.update(dt);
+      var k = Math.min(1, ent.deathT/0.5);
+      ent.model.rotation.x = -Math.PI/2 * k * 0.92;
+      ent.model.position.y = -0.15 * Math.max(0, ent.deathT - 0.6);
+      ent.model.traverse(function(o){ if (o.isMesh && o.material){ o.material.transparent = ent.deathT > 0.8; o.material.opacity = Math.max(0, 1 - (ent.deathT-0.8)/0.6); } });
+      return;
+    }
+    var dx = hero.pos.x - ent.pos.x, dz = hero.pos.z - ent.pos.z;
+    var dist = Math.hypot(dx, dz);
+    var targetYaw = Math.atan2(dx, dz);
+    var dy = targetYaw - ent.yaw;
+    while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
+    ent.yaw += dy * Math.min(1, dt*7);
+    var moving = false;
+    if (ent.hurtT > 0) ent.hurtT -= dt;
+    if (ent.cool > 0) ent.cool -= dt;
+    if (ent.atkT >= 0){
+      ent.atkT += dt;
+      var dur = ent.boss ? 0.52 : 0.6, t = ent.atkT/dur;
+      if (t > 0.3 && t < 0.5 && dist < 5) hintOnce('def', 'O inimigo ergueu a lâmina. Segure K, o botão direito ou DEFENDER para bloquear.', 4200);
+      if (!ent.atkHitDone && t > 0.52 && t < 0.75){
+        ent.atkHitDone = true;
+        if (dist < 2.3 && Math.abs(dy) < 1.2 && !hero.dead) damagePlayer(ent.dmg, ent.pos);
+      }
+      if (t >= 1){ ent.atkT = -1; ent.cool = ent.boss ? 0.7 + Math.random()*0.5 : 1.0 + Math.random()*0.8; }
+    } else if (!hero.dead && ent.hurtT <= 0){
+      if (dist > 2.0){
+        ent.pos.x += Math.sin(ent.yaw) * ent.speed * dt;
+        ent.pos.z += Math.cos(ent.yaw) * ent.speed * dt;
+        clampToHangar(ent.pos, 0.55);
+        moving = true;
+      } else if (ent.cool <= 0){
+        startAttack(ent);
+      }
+    }
+    // separacao simples entre inimigos
+    enemies.forEach(function(o){
+      if (o === ent || o.dead) return;
+      var sx = ent.pos.x - o.pos.x, sz = ent.pos.z - o.pos.z, sd = Math.hypot(sx, sz);
+      if (sd < 1.1 && sd > 0.001){ ent.pos.x += sx/sd*dt*1.4; ent.pos.z += sz/sd*dt*1.4; }
+    });
+    ent.model.position.copy(ent.pos);
+    ent.model.rotation.y = ent.yaw;
+    playAnim(ch, ent.atkT >= 0 ? 'idle' : moving ? 'run' : 'idle', 0.15);
+    ch.mixer.update(dt);
+    if (ent.atkT >= 0) swingPose(ch, Math.min(1, ent.atkT/(ent.boss ? 0.52 : 0.6)), -1);
+  });
+}
+
+function updateCamera(dt){
+  var dist = 5.4, h = 2.1;
+  var cx = hero.pos.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
+  var cz = hero.pos.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
+  var cy = 1.5 + Math.sin(camPitch) * dist;
+  cx = Math.max(-HANGAR.x-3, Math.min(HANGAR.x+3, cx));
+  cz = Math.max(-HANGAR.z-3.5, Math.min(HANGAR.z+3.5, cz));
+  cy = Math.max(0.7, Math.min(HANGAR.h-0.6, cy));
+  var k = 1 - Math.pow(0.0001, dt);
+  camera.position.x += (cx - camera.position.x) * k;
+  camera.position.y += (cy - camera.position.y) * k;
+  camera.position.z += (cz - camera.position.z) * k;
+  camera.lookAt(hero.pos.x, 1.45, hero.pos.z);
+}
+
+/* ============================ CARGA ============================ */
+spawnCharacter('hero', hero.pos.x, hero.pos.z).then(function(ch){
+  player = ch;
+  hero.ch = ch;
+  camYaw = -Math.PI/2; // camera atras do heroi, olhando para +X (o farol)
+  camera.position.set(hero.pos.x - 5.4, 2.6, hero.pos.z);
+  document.getElementById('loading').style.display = 'none';
+  G.state = 'ready';
+  refreshHUD();
+  if (TESTE){ // modos de teste automatizados
+    startGame();
+    if (TESTE === 'boss'){ G.wave = 3; enemies.forEach(function(e){ e.dead = true; e.deathT = 2; }); spawnBoss(); }
+    if (TESTE === 'vitoria'){ onBossDownSilent(); endGame(true); }
+  }
+  window.__ready = true;
+});
+function onBossDownSilent(){
+  beaconActive = true; beaconCoreMat.color.setHex(0x63e6ff);
+  beaconBeamMat.opacity = 0.3; beaconLight.intensity = 2.4;
+}
+window.__game = { G:G, hero:hero, get enemies(){ return enemies; }, get boss(){ return BOSS; },
+  forcarVitoria:function(){ onBossDownSilent(); endGame(true); },
+  setCam:function(y, p){ camYaw = y; if (p !== undefined) camPitch = p; },
+  forcarBoss:function(){ if (!BOSS) spawnBoss(); },
+  ferirChefe:function(){ if (BOSS) damageEnemy(BOSS, 999); } };
+animate();
+})();
+</script>
+</body>
+</html>
